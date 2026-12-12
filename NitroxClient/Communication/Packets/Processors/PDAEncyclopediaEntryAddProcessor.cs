@@ -10,7 +10,11 @@ internal sealed class PDAEncyclopediaEntryAddProcessor : IClientPacketProcessor<
     {
         using (PacketSuppressor<PDAEncyclopediaEntryAdd>.Suppress())
         {
+#if BELOWZERO
+            PDAEncyclopedia.Add(packet.Key, packet.Verbose, packet.Verbose);
+#else
             PDAEncyclopedia.Add(packet.Key, packet.Verbose);
+#endif
         }
         return Task.CompletedTask;
     }

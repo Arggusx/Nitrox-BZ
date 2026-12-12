@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Subnautica story feature (Aurora, Kharaa infection, intro in the escape pod)
 using System.Reflection;
 using NitroxClient.MonoBehaviours;
 
@@ -16,3 +17,5 @@ public sealed partial class AuroraWarnings_Update_Patch : NitroxPatch, IDynamicP
         return Multiplayer.Main && Multiplayer.Main.InitialSyncCompleted;
     }
 }
+
+#endif

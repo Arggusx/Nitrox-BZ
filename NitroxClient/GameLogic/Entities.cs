@@ -60,7 +60,9 @@ namespace NitroxClient.GameLogic
             entitySpawnersByType[typeof(WorldEntity)] = new WorldEntitySpawner(entityMetadataManager, this, simulationOwnership);
             entitySpawnersByType[typeof(PlaceholderGroupWorldEntity)] = entitySpawnersByType[typeof(WorldEntity)];
             entitySpawnersByType[typeof(PrefabPlaceholderEntity)] = entitySpawnersByType[typeof(WorldEntity)];
+#if SUBNAUTICA // Below Zero has no escape pod, the player arrives with a drop pod instead
             entitySpawnersByType[typeof(EscapePodEntity)] = new EscapePodEntitySpawner(localPlayer);
+#endif
             entitySpawnersByType[typeof(PlayerEntity)] = new PlayerEntitySpawner(playerManager, localPlayer);
             entitySpawnersByType[typeof(VehicleEntity)] = new VehicleEntitySpawner();
             entitySpawnersByType[typeof(SerializedWorldEntity)] = entitySpawnersByType[typeof(WorldEntity)];
@@ -200,7 +202,12 @@ namespace NitroxClient.GameLogic
                 }
 
                 // Executing the spawn instructions whether they're sync or async
-                IEntitySpawner entitySpawner = entitySpawnersByType[entity.GetType()];
+                if (!entitySpawnersByType.TryGetValue(entity.GetType(), out IEntitySpawner entitySpawner))
+                {
+                    // Throwing here would stop the whole batch, the entities after this one would never spawn
+                    Log.Error($"No spawner for entities of type {entity.GetType().Name}, skipping {entity.Id} ({entity.TechType})");
+                    continue;
+                }
                 if (entitySpawner is not ISyncEntitySpawner syncEntitySpawner ||
                     (!syncEntitySpawner.SpawnSyncSafe(entity, entityResult, exception) && exception.Get() == null))
                 {

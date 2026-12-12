@@ -52,6 +52,8 @@ public class LiteNetLibClient : IClient
             UpdateTime = 15,
             ChannelsCount = (byte)typeof(Packet.UdpChannelId).GetEnumValues().Length,
             IPv6Enabled = true,
+            // Relays such as playit.gg can delay the first packets: the default 10 attempts (5 seconds) can run out before the server answers
+            MaxConnectAttempts = 20,
 #if DEBUG
             DisconnectTimeout = 300_000, //Disables Timeout (for 5 min) for debug purpose (like if you jump though the server code)
 #else
@@ -68,11 +70,16 @@ public class LiteNetLibClient : IClient
         // Because this Task.Run is async-over-sync this would otherwise blocks the main thread as it wants to, without ConfigureAwait(false), continue on the same thread (i.e. main thread).
         await Task.Run(() =>
         {
+            connectedEvent.Reset();
             client.Start();
             client.Connect(ipAddress, serverPort, "nitrox");
         }).ConfigureAwait(false);
 
-        connectedEvent.WaitOne(2000);
+        // Released by Connected(), or by Disconnected() once LiteNetLib gives up (MaxConnectAttempts x ReconnectDelay = 10 seconds)
+        if (!connectedEvent.WaitOne(12_000))
+        {
+            Log.Warn($"No answer from {ipAddress}:{serverPort} after 12 seconds");
+        }
         connectedEvent.Reset();
     }
 
@@ -132,7 +139,9 @@ public class LiteNetLibClient : IClient
         }
 
         IsConnected = false;
-        Log.Info("Disconnected from server");
+        // Unblocks StartAsync when the connection attempt failed
+        connectedEvent.Set();
+        Log.Info($"Disconnected from server ({disconnectInfo.Reason})");
     }
 
     internal void ForceUpdate()

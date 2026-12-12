@@ -38,7 +38,7 @@ internal sealed class VehicleUndockingProcessor(Vehicles vehicles, PlayerManager
     private static IEnumerator StartUndockingAnimation(VehicleDockingBay vehicleDockingBay)
     {
         yield return Yielders.WaitFor2Seconds;
-        vehicleDockingBay.vehicle_docked_param = false;
+        vehicleDockingBay.SetDockedAnimationParameter(false);
     }
 
     private void StartVehicleUndocking(VehicleUndocking packet, GameObject vehicleGo, Vehicle vehicle, VehicleDockingBay vehicleDockingBay)
@@ -67,7 +67,7 @@ internal sealed class VehicleUndockingProcessor(Vehicles vehicles, PlayerManager
         {
             vehicleDockingBay.SetVehicleUndocked();
         }
-        vehicleDockingBay.dockedVehicle = null;
+        vehicleDockingBay.ClearDocked();
         vehicleDockingBay.CancelInvoke(nameof(VehicleDockingBay.RepairVehicle));
         vehicle.docked = false;
         if (remotePlayerManager.TryFind(packet.SessionId, out RemotePlayer player))

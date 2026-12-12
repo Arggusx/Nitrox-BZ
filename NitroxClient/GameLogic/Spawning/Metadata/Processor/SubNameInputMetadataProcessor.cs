@@ -18,8 +18,13 @@ public class SubNameInputMetadataProcessor : EntityMetadataProcessor<SubNameInpu
             return;
         }
 
+#if BELOWZERO
+        ICustomizeable subName = subNameInput.target;
+        if (subName == null && !subNameInput.TryGetComponent(out subName))
+#else
         SubName subName = subNameInput.target;
         if (!subName && !subNameInput.TryGetComponent(out subName))
+#endif
         {
             Log.ErrorOnce($"[{nameof(SubNameInputMetadataProcessor)}] {gameObject}'s {nameof(subNameInput)} doesn't have a target.");
             return;
@@ -36,6 +41,23 @@ public class SubNameInputMetadataProcessor : EntityMetadataProcessor<SubNameInpu
         }
     }
 
+#if BELOWZERO
+    public static void SetNameAndColors(ICustomizeable subName, string text, NitroxVector3[] nitroxColors)
+    {
+        if (!string.IsNullOrEmpty(text))
+        {
+            subName.SetName(text);
+        }
+        if (nitroxColors != null)
+        {
+            for (int i = 0; i < nitroxColors.Length; i++)
+            {
+                Vector3 hsb = nitroxColors[i].ToUnity();
+                subName.SetColor(i, hsb, uGUI_ColorPicker.HSBToColor(hsb));
+            }
+        }
+    }
+#else
     public static void SetNameAndColors(SubName subName, string text, NitroxVector3[] nitroxColors)
     {
         if (!string.IsNullOrEmpty(text))
@@ -48,4 +70,5 @@ public class SubNameInputMetadataProcessor : EntityMetadataProcessor<SubNameInpu
             subName.DeserializeColors(colors);
         }
     }
+#endif
 }

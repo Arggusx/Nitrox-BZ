@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Subnautica story feature (Aurora, Kharaa infection, intro in the escape pod)
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -41,3 +42,5 @@ To:
         Resolve<LocalPlayer>().AnimationChange(AnimChangeType.INFECTION_REVEAL, AnimChangeState.ON);    
     }
 }
+
+#endif

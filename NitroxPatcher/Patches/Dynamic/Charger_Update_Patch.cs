@@ -56,7 +56,14 @@ public sealed partial class Charger_Update_Patch : NitroxPatch, IDynamicPatch
                 IBattery battery = entry.Value;
                 if (battery != null && charger.slots.TryGetValue(entry.Key, out Charger.SlotDefinition slotDefinition))
                 {
+#if BELOWZERO
+                    // Below Zero also needs the battery's TechType (see Charger.Update)
+                    InventoryItem batteryItem = charger.equipment.GetItemInSlot(entry.Key);
+                    TechType batteryTechType = batteryItem?.item ? batteryItem.item.GetTechType() : TechType.None;
+                    charger.UpdateVisuals(slotDefinition, battery.charge / battery.capacity, batteryTechType);
+#else
                     charger.UpdateVisuals(slotDefinition, battery.charge / battery.capacity);
+#endif
                 }
             }
         }

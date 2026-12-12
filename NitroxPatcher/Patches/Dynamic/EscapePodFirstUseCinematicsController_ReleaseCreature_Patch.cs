@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Below Zero has no escape pod
 using System.Reflection;
 using UnityEngine;
 
@@ -22,3 +23,5 @@ public sealed partial class EscapePodFirstUseCinematicsController_ReleaseCreatur
     }
 
 }
+
+#endif

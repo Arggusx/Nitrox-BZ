@@ -32,6 +32,10 @@ public class PlayerModelManager
     /// </remarks>
     public List<IEquipmentVisibilityHandler> RegisterEquipmentVisibilityHandler(GameObject playerModel)
     {
+#if BELOWZERO
+        // Equipment visibility handlers target Subnautica's male_geo player model meshes
+        return [];
+#else
         return new List<IEquipmentVisibilityHandler>
         {
             new DiveSuitVisibilityHandler(playerModel),
@@ -41,6 +45,7 @@ public class PlayerModelManager
             new ReinforcedSuitVisibilityHandler(playerModel),
             new StillSuitVisibilityHandler(playerModel)
         };
+#endif
     }
 
     public static void UpdateEquipmentVisibility(List<IEquipmentVisibilityHandler> equipmentVisibilityHandlers, IReadOnlyList<TechType> currentEquipment)

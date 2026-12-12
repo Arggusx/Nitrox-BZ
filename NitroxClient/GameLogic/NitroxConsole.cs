@@ -29,7 +29,7 @@ namespace NitroxClient.GameLogic
 
             try
             {
-                if (VehicleHelper.IsVehicle(techType))
+                if (IsVehicle(techType))
                 {
                     SpawnVehicle(gameObject, techType);
                 }
@@ -61,6 +61,19 @@ namespace NitroxClient.GameLogic
         private void DefaultSpawn(GameObject gameObject)
         {
             items.Dropped(gameObject);
+        }
+
+        private static bool IsVehicle(TechType techType)
+        {
+#if BELOWZERO
+            // Spawned like the other vehicles so that they get their power cell/battery: Nitrox disables the default ones (see EnergyMixin_SpawnDefaultAsync_Patch).
+            // As dropped items, the SeaTruck had no power: no oxygen inside and no engine
+            if (techType is TechType.SeaTruck or TechType.Hoverbike)
+            {
+                return true;
+            }
+#endif
+            return VehicleHelper.IsVehicle(techType);
         }
 
         private static TechType GetObjectTechType(GameObject gameObject)

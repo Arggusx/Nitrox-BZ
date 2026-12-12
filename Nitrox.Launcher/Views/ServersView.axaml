@@ -75,7 +75,10 @@
                                         DockPanel.Dock="Left"
                                         ToolTip.Tip="{Binding Name}">
                                         <Grid>
-                                            <Image IsVisible="{Binding ServerIcon, Converter={converters:EqualityConverter}}" Source="/Assets/Images/subnautica-icon.png" />
+                                            <Panel IsVisible="{Binding ServerIcon, Converter={converters:EqualityConverter}}">
+                                                <Image IsVisible="{Binding !IsBelowZero}" Source="/Assets/Images/subnautica-icon.png" />
+                                                <Image IsVisible="{Binding IsBelowZero}" Source="/Assets/Images/subnautica-bz-icon.png" />
+                                            </Panel>
                                             <Border>
                                                 <Border.Background>
                                                     <ImageBrush Source="{Binding ServerIcon}" Stretch="UniformToFill" />
@@ -108,6 +111,16 @@
                                                 HorizontalAlignment="Left"
                                                 Orientation="Horizontal">
                                                 <controls:ServerStatusControl />
+                                                <Border
+                                                    Background="{DynamicResource BrandPanelBackground}"
+                                                    CornerRadius="4"
+                                                    IsVisible="{Binding IsBelowZero}"
+                                                    Margin="8,0,0,0"
+                                                    Padding="6,1"
+                                                    ToolTip.Tip="This world is played in Subnautica: Below Zero (experimental)"
+                                                    VerticalAlignment="Center">
+                                                    <TextBlock FontSize="11" FontWeight="Bold" Text="BELOW ZERO" />
+                                                </Border>
                                             </WrapPanel>
                                         </StackPanel>
                                         <StackPanel

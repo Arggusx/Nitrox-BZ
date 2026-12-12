@@ -196,7 +196,7 @@ internal sealed class PrefabPlaceholderGroupsResource(SubnauticaAssetsManager as
     {
         ClassIdByRuntimeKeyDictionary classIdByRuntimeKey = [];
         AddressableCatalogDictionary addressableCatalog = [];
-        ContentCatalogData ccd = ContentCatalogData.FromJson(File.ReadAllText(Path.Combine(aaRootPath, "catalog.json")));
+        ContentCatalogData ccd = ContentCatalogData.FromFile(Path.Combine(aaRootPath, "catalog.json"));
         Dictionary<string, string> classIdByPath = prefabDatabase.ToDictionary(m => m.Value, m => m.Key);
 
         foreach (KeyValuePair<object, List<ResourceLocation>> entry in ccd.Resources)
@@ -305,6 +305,11 @@ internal sealed class PrefabPlaceholderGroupsResource(SubnauticaAssetsManager as
                     GetPrefabGameObjectInfoFromBundle(managerInst, assetFileInst, out AssetFileInfo prefabGameObjectInfo);
 
                     AssetFileInfo spawnRandomInfo = managerInst.GetMonoBehaviourFromGameObject(assetFileInst, prefabGameObjectInfo, "SpawnRandom");
+                    if (spawnRandomInfo == null)
+                    {
+                        // The SpawnRandom isn't on the prefab's root (happens in Below Zero), it's not a random spawn we handle
+                        break;
+                    }
                     // See SpawnRandom.Start
                     AssetTypeValueField spawnRandom = managerInst.GetBaseField(assetFileInst, spawnRandomInfo);
                     List<string> classIds = [];

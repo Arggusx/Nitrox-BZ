@@ -38,14 +38,14 @@
             Spacing="22">
             <TextBlock Classes="header" Text="Options" />
 
-            <!--  Subnautica Runtime Selection  -->
+            <!--  Game Runtime Selection (for the game selected on the play screen)  -->
             <StackPanel Spacing="12">
                 <StackPanel Spacing="8">
                     <TextBlock
                         FontSize="20"
                         FontWeight="Bold"
-                        Text="Subnautica Installation" />
-                    <TextBlock FontSize="12" Text="Choose which Subnautica instance to use for multiplayer" />
+                        Text="{Binding GameInstallationTitle}" />
+                    <TextBlock FontSize="12" Text="{Binding GameInstallationDescription}" />
                 </StackPanel>
                 <Border
                     Background="{DynamicResource BrandPanelBackground}"
@@ -93,7 +93,7 @@
                     <TextBlock
                         FontSize="20"
                         FontWeight="Bold"
-                        Text="Subnautica Launch Arguments" />
+                        Text="{Binding GameLaunchArgumentsTitle}" />
                     <TextBlock FontSize="12" Text="Allows you to override Nitrox default launch arguments" />
                 </StackPanel>
                 <Border

@@ -136,13 +136,23 @@ public sealed class Steam : IGamePlatform
             return false;
         }
 
-        return gameRootPath switch
+        if (gameRootPath is null)
         {
-            not null when RuntimeInformation.IsOSPlatform(OSPlatform.OSX) => Directory.Exists(Path.Combine(gameRootPath, "Plugins", "steam_api.bundle")),
-            not null when File.Exists(Path.Combine(gameRootPath, GameInfo.Subnautica.DataFolder, "Plugins", "x86_64", "steam_api64.dll")) => true,
-            not null when File.Exists(Path.Combine(gameRootPath, GameInfo.Subnautica.DataFolder, "Plugins", "steam_api64.dll")) => true,
-            _ => false
-        };
+            return false;
+        }
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+        {
+            return Directory.Exists(Path.Combine(gameRootPath, "Plugins", "steam_api.bundle"));
+        }
+        foreach (GameInfo game in GameInfo.All)
+        {
+            if (File.Exists(Path.Combine(gameRootPath, game.DataFolder, "Plugins", "x86_64", "steam_api64.dll")) ||
+                File.Exists(Path.Combine(gameRootPath, game.DataFolder, "Plugins", "steam_api64.dll")))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static async Task<ProcessEx?> StartPlatformAsync()

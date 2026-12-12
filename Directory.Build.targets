@@ -3,6 +3,8 @@
 
     <PropertyGroup>
         <_GitShortHashFilePath>$(IntermediateOutputPath)git_short_hash.cache</_GitShortHashFilePath>
+        <!-- SUBNAUTICA or BELOWZERO, see GameTarget in Directory.Build.props -->
+        <DefineConstants>$(DefineConstants);$(GameDefineConstant)</DefineConstants>
     </PropertyGroup>
 
     <Target Name="_CreateGitShortHashCacheFile" Inputs="$(_GitRefHashFilePath)" Outputs="$(_GitShortHashFilePath)" Condition="Exists('$(_GitRefHashFilePath)')">
@@ -51,6 +53,18 @@
                 <_Parameter1>GameMinimumVersion</_Parameter1>
                 <_Parameter2>$(GameMinimumVersion)</_Parameter2>
             </AssemblyAttribute>
+            <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+                <_Parameter1>SubnauticaMinimumVersion</_Parameter1>
+                <_Parameter2>$(SubnauticaMinimumVersion)</_Parameter2>
+            </AssemblyAttribute>
+            <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+                <_Parameter1>BelowZeroMinimumVersion</_Parameter1>
+                <_Parameter2>$(BelowZeroMinimumVersion)</_Parameter2>
+            </AssemblyAttribute>
+            <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+                <_Parameter1>GameTarget</_Parameter1>
+                <_Parameter2>$(GameTarget)</_Parameter2>
+            </AssemblyAttribute>
         </ItemGroup>
 
         <ItemGroup>
@@ -60,14 +74,17 @@
     </Target>
 
     <Target Name="FindGameAndIncludeReferences" BeforeTargets="ResolveAssemblyReferences" Condition="'$(_NitroxDiscovery_TaskAssembly)' != '' and ('$(UnityModLibrary)' == 'true' or '$(TestLibrary)' == 'true')">
-        <DiscoverGame GameName="$(GameName)" IntermediateOutputPath="$(IntermediateOutputPath)">
+        <DiscoverGame GameName="$(GameName)" ExeName="$(GameExeName)" IntermediateOutputPath="$(IntermediateOutputPath)" Condition="'$(GameExeName)' != ''">
             <Output TaskParameter="GamePath" PropertyName="GameDir" />
         </DiscoverGame>
-        <Error Condition="'$(GameDir)' == '' and '$(SUBNAUTICA_INSTALLATION_PATH)' == ''" Text="Failed to find the game '$(GameName)' on your machine" />
+        <DiscoverGame GameName="$(GameName)" IntermediateOutputPath="$(IntermediateOutputPath)" Condition="'$(GameExeName)' == ''">
+            <Output TaskParameter="GamePath" PropertyName="GameDir" />
+        </DiscoverGame>
+        <Error Condition="'$(GameDir)' == '' and '$(SUBNAUTICA_INSTALLATION_PATH)' == ''" Text="Failed to find the game '$(GameName)' on your machine. To build for the other game, pass -p:GameTarget=Subnautica or -p:GameTarget=BelowZero" />
         <PropertyGroup>
             <GameDir Condition="Exists('$(GameDir)')">$(GameDir)\</GameDir>
             <GameDir Condition="!Exists('$(GameDir)')">$(SUBNAUTICA_INSTALLATION_PATH)\</GameDir>
-            <GameDataFolder>Subnautica_Data</GameDataFolder>
+            <GameDataFolder>$(GameDataFolderName)</GameDataFolder>
         </PropertyGroup>
         <PropertyGroup Condition="$(_IsMacOS)">
             <GameDataFolder>Resources\Data</GameDataFolder>
@@ -76,6 +93,9 @@
             <GameManagedDir>$(GameDir)$(GameDataFolder)\Managed\</GameManagedDir>
             <GameVersionFile>$(GameDir)$(GameDataFolder)\StreamingAssets\SNUnmanagedData\plastic_status.ignore</GameVersionFile>
         </PropertyGroup>
+        <!-- The discovered path is cached (obj\...\Nitrox Discovery MSBuild) and outlives an uninstalled game: forget it so that the next build looks again -->
+        <RemoveDir Condition="!Exists('$(GameManagedDir)Assembly-CSharp.dll')" Directories="$(BaseIntermediateOutputPath)Nitrox Discovery MSBuild;$(IntermediateOutputPath)Nitrox Discovery MSBuild" />
+        <Error Condition="!Exists('$(GameManagedDir)Assembly-CSharp.dll')" Text="'$(GameName)' is no longer installed at '$(GameDir)' (uninstalled or moved). Build again to look for it elsewhere, or pass -p:GameTarget=Subnautica or -p:GameTarget=BelowZero to build for the other game" />
         <ReadLinesFromFile File="$(GameVersionFile)">
             <Output TaskParameter="Lines" ItemName="GameVersion" />
         </ReadLinesFromFile>
@@ -206,7 +226,8 @@
                 <HintPath>$(GameManagedDir)UnityEngine.InputModule.dll</HintPath>
                 <Private>$(TestLibrary)</Private>
             </Reference>
-            <Reference Include="UnityEngine.InputSystem">
+            <!-- Below Zero does not ship the Unity Input System package -->
+            <Reference Include="UnityEngine.InputSystem" Condition="Exists('$(GameManagedDir)Unity.InputSystem.dll')">
                 <HintPath>$(GameManagedDir)Unity.InputSystem.dll</HintPath>
                 <Private>$(TestLibrary)</Private>
             </Reference>

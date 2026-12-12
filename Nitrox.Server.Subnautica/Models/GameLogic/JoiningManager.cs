@@ -28,6 +28,9 @@ internal sealed class JoiningManager(
     EscapePodManager escapePodManager,
     EntityRegistry entityRegistry,
     SessionSettings sessionSettings,
+#if BELOWZERO
+    LifepodDropManager lifepodDropManager,
+#endif
     IOptions<SubnauticaServerOptions> options,
     ILogger<JoiningManager> logger)
     : ISessionCleaner
@@ -45,6 +48,9 @@ internal sealed class JoiningManager(
     private readonly EscapePodManager escapePodManager = escapePodManager;
     private readonly EntityRegistry entityRegistry = entityRegistry;
     private readonly SessionSettings sessionSettings = sessionSettings;
+#if BELOWZERO
+    private readonly LifepodDropManager lifepodDropManager = lifepodDropManager;
+#endif
 
     private readonly ThreadSafeQueue<SessionId> joinQueue = new();
     private readonly Lock queueLocker = new(); // Necessary to avoid race conditions between JoinQueueLoop and AddToJoinQueue
@@ -150,6 +156,16 @@ internal sealed class JoiningManager(
     private async Task SendInitialSyncAsync(SessionId sessionId)
     {
         Player player = playerManager.CreatePlayerData(sessionId, out bool wasBrandNewPlayer);
+#if BELOWZERO
+        // Below Zero has no escape pod: brand-new players start outside, where the game starts after its intro (see PlayerPositionInitialSyncProcessor),
+        // and reach the drop pod (LifepodDrop) the server creates once for the world, in every game mode, so that it already lies in the sea
+        NitroxId assignedEscapePodId = null;
+        GlobalRootEntity? newlyCreatedLifepod = await lifepodDropManager.CreateLifepodIfMissingAsync();
+        if (newlyCreatedLifepod != null)
+        {
+            await packetSender.SendPacketToOthersAsync(new SpawnEntities(newlyCreatedLifepod), sessionId);
+        }
+#else
         (NitroxId assignedEscapePodId, EscapePodEntity? newlyCreatedEscapePod) = await escapePodManager.AssignPlayerToEscapePodAsync(player.PeerId);
 
         if (wasBrandNewPlayer)
@@ -162,13 +178,14 @@ internal sealed class JoiningManager(
             SpawnEntities spawnNewEscapePod = new(validEscapePod);
             await packetSender.SendPacketToOthersAsync(spawnNewEscapePod, sessionId);
         }
+#endif
 
         // TODO: Remove this code when security of player login is improved by https://github.com/SubnauticaNitrox/Nitrox/issues/1996
         // We need to reset permissions on join, otherwise players can impersonate an admin easily.
         player.Permissions = options.Value.DefaultPlayerPerm;
 
         // Make players on localhost admin by default.
-        if (options.Value.LocalhostIsAdmin && sessionManager.GetEndPoint(sessionId)?.Address.IsLocalhost() == true)
+        if (options.Value.LocalhostIsAdmin && IsHostMachine(sessionManager.GetEndPoint(sessionId)?.Address))
         {
             logger.ZLogInformation($"Granted admin to '{player.Name}' because they're playing on the host machine");
             player.Permissions = Perms.ADMIN;
@@ -237,6 +254,24 @@ internal sealed class JoiningManager(
             logger.ZLogError($"Unable to find player entity for {player.Name}. Re-creating one");
             return SetupNewPlayerEntity(player);
         }
+    }
+
+    /// <summary>
+    ///     Tunnels such as playit.gg hand the connections of remote players to the server from other loopback addresses (e.g. 127.110.24.188),
+    ///     so of the loopback range only the main addresses are the host machine. Its own network addresses (LAN) still count.
+    /// </summary>
+    private static bool IsHostMachine(System.Net.IPAddress? address)
+    {
+        if (address == null)
+        {
+            return false;
+        }
+        address = address.TryExtractMappedIPv4();
+        if (System.Net.IPAddress.IsLoopback(address))
+        {
+            return address.Equals(System.Net.IPAddress.Loopback) || address.Equals(System.Net.IPAddress.IPv6Loopback);
+        }
+        return address.IsLocalhost();
     }
 
     private void BroadcastPlayerJoined(Player player)

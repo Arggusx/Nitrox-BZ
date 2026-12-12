@@ -14,16 +14,16 @@ namespace Nitrox.Launcher.Models.Utils;
 internal static class GameInspect
 {
     /// <summary>
-    ///     Check to ensure the Subnautica is not in legacy.
+    ///     Check to ensure the game is not older than what this Nitrox build supports.
     /// </summary>
-    public static async Task<bool> IsOutdatedGameAndNotify(string gameInstallPath, DialogService? dialogService = null)
+    public static async Task<bool> IsOutdatedGameAndNotify(string gameInstallPath, GameInfo game, DialogService? dialogService = null)
     {
         try
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(gameInstallPath);
 
-            string gameVersionFile = Path.Combine(gameInstallPath, GameInfo.Subnautica.DataFolder, "StreamingAssets", "SNUnmanagedData", "plastic_status.ignore");
-            if (int.TryParse(await File.ReadAllTextAsync(gameVersionFile), out int gameVersion) && gameVersion < NitroxEnvironment.GameMinimumVersion)
+            string gameVersionFile = Path.Combine(gameInstallPath, game.DataFolder, "StreamingAssets", "SNUnmanagedData", "plastic_status.ignore");
+            if (int.TryParse(await File.ReadAllTextAsync(gameVersionFile), out int gameVersion) && gameVersion < NitroxEnvironment.GetGameMinimumVersion(game))
             {
                 if (dialogService != null)
                 {
@@ -31,7 +31,7 @@ internal static class GameInspect
                     {
                         model.Title = "Outdated Game Detected";
                         model.Description =
-                            $"Nitrox does not support the older {GameInfo.Subnautica.FullName} game version of {gameVersion}. Please update your game to the latest version.{Environment.NewLine}{Environment.NewLine}Minimum game version: {NitroxEnvironment.GameMinimumVersion}{Environment.NewLine}Version file location:{Environment.NewLine}{gameVersionFile}{Environment.NewLine}";
+                            $"Nitrox does not support the older {game.FullName} game version of {gameVersion}. Please update your game to the latest version.{Environment.NewLine}{Environment.NewLine}Minimum game version: {NitroxEnvironment.GetGameMinimumVersion(game)}{Environment.NewLine}Version file location:{Environment.NewLine}{gameVersionFile}{Environment.NewLine}";
                         model.ButtonOptions = ButtonOptions.Ok;
                     });
                 }

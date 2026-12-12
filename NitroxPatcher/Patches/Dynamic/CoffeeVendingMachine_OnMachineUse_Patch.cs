@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Below Zero's coffee machine refills thermoses and has no OnMachineUse
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -64,3 +65,5 @@ public sealed partial class CoffeeVendingMachine_OnMachineUse_Patch : NitroxPatc
         }
     }
 }
+
+#endif

@@ -37,8 +37,33 @@
         <NitroxLibrary>false</NitroxLibrary>
         <NitroxExecutable>false</NitroxExecutable>
         <UnityModLibrary>false</UnityModLibrary>
+        <!--
+            Game the Unity mod libraries (client/patcher) are compiled against: Subnautica (default) or BelowZero.
+            Compiling needs the game's files, so when Steam reports only Below Zero installed it's the default instead (override with -p:GameTarget=...).
+        -->
+        <GameTarget Condition="'$(GameTarget)' == '' and '$(Registry:HKEY_CURRENT_USER\Software\Valve\Steam\Apps\264710@Installed)' != '1' and '$(Registry:HKEY_CURRENT_USER\Software\Valve\Steam\Apps\848450@Installed)' == '1'">BelowZero</GameTarget>
+        <GameTarget Condition="'$(GameTarget)' == ''">Subnautica</GameTarget>
+        <SubnauticaMinimumVersion>82304</SubnauticaMinimumVersion>
+        <BelowZeroMinimumVersion>53872</BelowZeroMinimumVersion>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(GameTarget)' == 'BelowZero'">
+        <GameName>Subnautica: Below Zero</GameName>
+        <GameExeName>SubnauticaZero</GameExeName>
+        <GameDataFolderName>SubnauticaZero_Data</GameDataFolderName>
+        <GameMinimumVersion>$(BelowZeroMinimumVersion)</GameMinimumVersion>
+        <GameDefineConstant>BELOWZERO</GameDefineConstant>
+        <!-- Keep Below Zero builds apart from Subnautica builds so both can exist side by side. The launcher serves both games and stays where it is. -->
+        <BaseOutputPath Condition="'$(MSBuildProjectName)' != 'Nitrox.Launcher'">bin\BelowZero\</BaseOutputPath>
+        <BaseIntermediateOutputPath Condition="'$(MSBuildProjectName)' != 'Nitrox.Launcher'">obj\BelowZero\</BaseIntermediateOutputPath>
+        <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
+        <!-- Below Zero keeps many Subnautica types/enum values but marks them [Obsolete]. -->
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);CS0612;CS0618</WarningsNotAsErrors>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(GameTarget)' != 'BelowZero'">
         <GameName>Subnautica</GameName>
-        <GameMinimumVersion>82304</GameMinimumVersion>
+        <GameDataFolderName>Subnautica_Data</GameDataFolderName>
+        <GameMinimumVersion>$(SubnauticaMinimumVersion)</GameMinimumVersion>
+        <GameDefineConstant>SUBNAUTICA</GameDefineConstant>
     </PropertyGroup>
 
     <PropertyGroup Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(MSBuildProjectName), '^Nitrox.*$'))">

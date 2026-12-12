@@ -1,4 +1,5 @@
-﻿using Nitrox.Model.DataStructures;
+#if SUBNAUTICA // EscapePod does not exist in Below Zero (it uses a drop pod)
+using Nitrox.Model.DataStructures;
 using Nitrox.Model.Subnautica.Packets;
 using NitroxClient.Communication.Packets.Processors.Core;
 using NitroxClient.GameLogic;
@@ -30,3 +31,5 @@ internal sealed class EscapePodChangedProcessor(PlayerManager remotePlayerManage
         return Task.CompletedTask;
     }
 }
+
+#endif

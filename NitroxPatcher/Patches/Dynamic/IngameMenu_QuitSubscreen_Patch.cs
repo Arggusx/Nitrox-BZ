@@ -9,6 +9,14 @@ public sealed partial class IngameMenu_QuitSubscreen_Patch : NitroxPatch, IDynam
 {
     private static readonly MethodInfo targetMethod = Reflect.Method((IngameMenu t) => t.QuitSubscreen());
 
+#if BELOWZERO
+    public static bool Prefix(IngameMenu __instance)
+    {
+        __instance.ChangeSubscreen("QuitConfirmation");
+        __instance.PlaySound(__instance.soundQuitConfirm);
+        return false;
+    }
+#else
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
         bool foundRet = false;
@@ -25,4 +33,5 @@ public sealed partial class IngameMenu_QuitSubscreen_Patch : NitroxPatch, IDynam
             }
         }
     }
+#endif
 }

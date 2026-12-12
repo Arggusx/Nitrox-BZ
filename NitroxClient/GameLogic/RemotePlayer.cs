@@ -51,7 +51,9 @@ public class RemotePlayer : INitroxPlayer
 
     public Vehicle Vehicle { get; private set; }
     public SubRoot SubRoot { get; private set; }
+#if SUBNAUTICA
     public EscapePod? EscapePod { get; private set; }
+#endif
     public PilotingChair PilotingChair { get; private set; }
     public InfectedMixin InfectedMixin { get; private set; }
     public LiveMixin LiveMixin { get; private set; }
@@ -82,7 +84,12 @@ public class RemotePlayer : INitroxPlayer
         NitroxEntity.SetNewId(Body, PlayerContext.PlayerNitroxId);
 
         // Get player
+#if BELOWZERO
+        ArmsController arms = Body.GetComponentInChildren<ArmsController>(true);
+        PlayerModel = arms ? arms.gameObject : Body.RequireGameObject("player_view");
+#else
         PlayerModel = Body.RequireGameObject("player_view");
+#endif
         // Move variables to keep player animations from mirroring and for identification
         ArmsController = PlayerModel.GetComponent<ArmsController>();
         ArmsController.smoothSpeedUnderWater = 0;
@@ -146,7 +153,7 @@ public class RemotePlayer : INitroxPlayer
     public void UpdatePosition(Vector3 position, Vector3 velocity, Quaternion bodyRotation, Quaternion aimingRotation)
     {
         // It might happen that we get movement packets before the body is actually initialized which is not too bad
-        if (!Body)
+        if (!Body || !AnimationController)
         {
             return;
         }
@@ -271,6 +278,7 @@ public class RemotePlayer : INitroxPlayer
         }
     }
 
+#if SUBNAUTICA
     public void SetEscapePod(EscapePod? newEscapePod)
     {
         if (EscapePod != newEscapePod)
@@ -287,6 +295,7 @@ public class RemotePlayer : INitroxPlayer
             EscapePod = newEscapePod;
         }
     }
+#endif
 
     public void SetVehicle(Vehicle newVehicle)
     {
@@ -346,6 +355,67 @@ public class RemotePlayer : INitroxPlayer
         }
     }
 
+#if BELOWZERO
+    /// <summary>
+    ///     The SeaTruck or Snowfox (<see cref="Hoverbike" />) this remote player drives. In Below Zero they aren't a <see cref="Vehicle" />.
+    /// </summary>
+    public GameObject PilotedObject { get; private set; }
+
+    public void SetPilotedObject(GameObject newPilotedObject)
+    {
+        if (PilotedObject == newPilotedObject)
+        {
+            return;
+        }
+
+        if (PilotedObject)
+        {
+            if (PilotedObject.TryGetComponent(out Hoverbike oldHoverbike) && oldHoverbike.animator)
+            {
+                oldHoverbike.animator.SetBool("player_in", false);
+            }
+            Detach();
+            ArmsController.SetWorldIKTarget(null, null);
+            AnimationController.UpdatePlayerAnimations = true;
+        }
+
+        SeaTruckMotor seaTruckMotor = null;
+        Hoverbike hoverbike = null;
+        if (newPilotedObject)
+        {
+            Transform seat = null;
+            if (newPilotedObject.TryGetComponent(out seaTruckMotor))
+            {
+                seat = seaTruckMotor.pilotPosition;
+                ArmsController.SetWorldIKTarget(seaTruckMotor.leftHandTarget, seaTruckMotor.rightHandTarget);
+            }
+            else if (newPilotedObject.TryGetComponent(out hoverbike))
+            {
+                seat = hoverbike.playerPosition;
+                ArmsController.SetWorldIKTarget(hoverbike.leftHandIKTarget, hoverbike.rightHandIKTarget);
+                if (hoverbike.animator)
+                {
+                    hoverbike.animator.SetBool("player_in", true);
+                }
+            }
+
+            Attach(seat ? seat : newPilotedObject.transform);
+            AnimationController.UpdatePlayerAnimations = false;
+        }
+
+        UWE.Utils.SetIsKinematicAndUpdateInterpolation(RigidBody, newPilotedObject, true);
+        PilotedObject = newPilotedObject;
+
+        AnimationController["piloting_seatruck"] = seaTruckMotor;
+        AnimationController["in_hovercraft"] = hoverbike;
+
+        if (!newPilotedObject && SubRoot)
+        {
+            SetSubRoot(SubRoot, true);
+        }
+    }
+
+#endif
     /// <summary>
     /// Drops the remote player, swimming where he is. Resets its animator.
     /// </summary>
@@ -353,6 +423,9 @@ public class RemotePlayer : INitroxPlayer
     {
         SetPilotingChair(null);
         SetVehicle(null);
+#if BELOWZERO
+        SetPilotedObject(null);
+#endif
         SetSubRoot(null);
         AnimationController.UpdatePlayerAnimations = true;
         AnimationController.Reset();
@@ -457,6 +530,19 @@ public class RemotePlayer : INitroxPlayer
         remotePlayerSoundsRoot.transform.SetParent(Body.transform);
         FMODEmitterController emitterController = Body.AddComponent<FMODEmitterController>();
 
+#if BELOWZERO
+        // Below Zero plays the breath bubbles with an FMOD Unity emitter which only knows its event path
+        static void CopyEmitter(FMODUnity.StudioEventEmitter src, FMOD_CustomEmitter dst)
+        {
+            FMODAsset asset = ScriptableObject.CreateInstance<FMODAsset>();
+            asset.path = src.Event;
+            asset.id = src.Event;
+            dst.asset = asset;
+            dst.playOnAwake = false;
+            dst.followParent = true;
+            dst.restartOnPlay = false;
+        }
+#else
         static void CopyEmitter(FMOD_CustomEmitter src, FMOD_CustomEmitter dst)
         {
             dst.asset = src.asset;
@@ -465,6 +551,7 @@ public class RemotePlayer : INitroxPlayer
             dst.followParent = src.followParent;
             dst.restartOnPlay = src.restartOnPlay;
         }
+#endif
 
         // Bubbles
         PlayerBreathBubbles localPlayerBubbles = Player.main.GetComponentInChildren<PlayerBreathBubbles>(true);
@@ -501,9 +588,11 @@ public class RemotePlayer : INitroxPlayer
     private void SetupMixins()
     {
         InfectedMixin = Body.AddComponent<InfectedMixin>();
+#if SUBNAUTICA // Below Zero's InfectedMixin is an empty marker component
         InfectedMixin.shaderKeyWord = InfectedMixin.uwe_playerinfection;
         Renderer renderer = PlayerModel.transform.Find("male_geo/diveSuit/diveSuit_hands_geo").GetComponent<Renderer>();
         InfectedMixin.renderers = [renderer];
+#endif
 
         LiveMixin = Body.AddComponent<LiveMixin>();
         LiveMixin.data = new()
@@ -523,11 +612,13 @@ public class RemotePlayer : INitroxPlayer
             LiveMixin.health = health;
         }
 
+#if SUBNAUTICA
         if (InfectedMixin)
         {
             InfectedMixin.infectedAmount = infection;
             InfectedMixin.UpdateInfectionShading();
         }
+#endif
     }
 
     public void SetGameMode(SubnauticaGameMode gameMode)
@@ -552,6 +643,10 @@ public class RemotePlayer : INitroxPlayer
     /// </summary>
     public bool CanBeAttacked()
     {
+#if SUBNAUTICA
         return !SubRoot && !EscapePod && PlayerContext.GameMode != SubnauticaGameMode.CREATIVE;
+#else
+        return !SubRoot && PlayerContext.GameMode != SubnauticaGameMode.CREATIVE;
+#endif
     }
 }

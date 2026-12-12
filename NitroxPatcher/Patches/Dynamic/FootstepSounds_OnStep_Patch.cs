@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Below Zero FootstepSounds.OnStep uses different local variable layout (VFXSurfaceTypes / EventInstance)
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -112,3 +113,4 @@ public sealed partial class FootstepSounds_OnStep_Patch : NitroxPatch, IDynamicP
         Resolve<IPacketSender>().Send(footstepPacket);
     }
 }
+#endif

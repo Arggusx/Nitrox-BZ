@@ -66,9 +66,9 @@ namespace Nitrox.Model.Packets.Processors
                                             .Assembly.GetTypes()
                                             .Where(p => p.IsClass && p.IsAbstract && (p.IsAssignableToGenericType(typeof(IAuthPacketProcessor<>)) || p.IsAssignableToGenericType(typeof(IAnonPacketProcessor<>)))));
 
-            if (!GameInstallationFinder.FindGameCached(GameInfo.Subnautica))
+            if (!GameInstallationFinder.FindGameCached(GameInfo.CompiledTarget))
             {
-                throw new DirectoryNotFoundException("Could not find Subnautica installation.");
+                throw new DirectoryNotFoundException($"Could not find {GameInfo.CompiledTarget.FullName} installation.");
             }
             NitroxServiceLocator.InitializeDependencyContainer(new ClientAutoFacRegistrar(), new TestAutoFacRegistrar());
             NitroxServiceLocator.BeginNewLifetimeScope();

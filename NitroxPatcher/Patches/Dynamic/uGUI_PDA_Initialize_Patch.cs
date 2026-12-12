@@ -48,8 +48,11 @@ public sealed partial class uGUI_PDA_Initialize_Patch : NitroxPatch, IDynamicPat
         foreach (KeyValuePair<PDATab, NitroxPDATab> nitroxTab in Resolve<NitroxPDATabManager>().CustomTabs)
         {
             nitroxTab.Value.OnInitializePDA(__instance);
-            uGUI_PDA.regularTabs.Add(nitroxTab.Key);
-            __instance.tabs.Add(nitroxTab.Key, nitroxTab.Value.uGUI_PDATab);
+            if (!uGUI_PDA.regularTabs.Contains(nitroxTab.Key))
+            {
+                uGUI_PDA.regularTabs.Add(nitroxTab.Key);
+            }
+            __instance.tabs[nitroxTab.Key] = nitroxTab.Value.uGUI_PDATab;
         }
     }
 }

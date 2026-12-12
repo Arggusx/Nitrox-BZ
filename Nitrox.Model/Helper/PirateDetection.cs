@@ -42,10 +42,13 @@ namespace Nitrox.Model.Helper
 
         private static bool IsPirateByDirectory(string subnauticaRoot)
         {
-            string subdirDll = Path.Combine(subnauticaRoot, GameInfo.Subnautica.DataFolder, "Plugins", "x86_64", "steam_api64.dll");
-            if (File.Exists(subdirDll) && !FileSystem.Instance.IsTrustedFile(subdirDll))
+            foreach (GameInfo game in GameInfo.All)
             {
-                return true;
+                string subdirDll = Path.Combine(subnauticaRoot, game.DataFolder, "Plugins", "x86_64", "steam_api64.dll");
+                if (File.Exists(subdirDll) && !FileSystem.Instance.IsTrustedFile(subdirDll))
+                {
+                    return true;
+                }
             }
             // Dlls might be in root if cracked game (to override DLLs in sub directories).
             string rootDll = Path.Combine(subnauticaRoot, "steam_api64.dll");

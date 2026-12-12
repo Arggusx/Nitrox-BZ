@@ -174,7 +174,11 @@ public static class JoinServerBackend
     {
 #pragma warning disable CS0618 // God Damn it UWE...
         Multiplayer.SubnauticaLoadingStarted();
+#if BELOWZERO
+        IEnumerator startNewGame = uGUI_MainMenu.main.StartNewGame(GameModePresetId.Survival, null);
+#else
         IEnumerator startNewGame = uGUI_MainMenu.main.StartNewGame(GameMode.Survival);
+#endif
 #pragma warning restore CS0618 // God damn it UWE...
         UWE.CoroutineHost.StartCoroutine(startNewGame);
         TopRightWatermarkText.Initialize();

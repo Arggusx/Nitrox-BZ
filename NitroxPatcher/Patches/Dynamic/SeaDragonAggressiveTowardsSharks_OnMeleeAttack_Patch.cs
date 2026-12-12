@@ -1,3 +1,4 @@
+#if SUBNAUTICA // the patched type only exists in Subnautica
 using System.Reflection;
 using NitroxClient.GameLogic.PlayerLogic;
 using UnityEngine;
@@ -21,3 +22,5 @@ public sealed partial class SeaDragonAggressiveTowardsSharks_OnMeleeAttack_Patch
         return true;
     }
 }
+
+#endif

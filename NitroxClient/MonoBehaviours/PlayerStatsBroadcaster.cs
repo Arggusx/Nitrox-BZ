@@ -35,7 +35,12 @@ public class PlayerStatsBroadcaster : MonoBehaviour
             float health = Player.main.liveMixin.health;
             float food = survival.food;
             float water = survival.water;
+#if SUBNAUTICA
             float infectionAmount = Player.main.infectedMixin.GetInfectedAmount();
+#else
+            // Below Zero has no Kharaa infection
+            const float infectionAmount = 0f;
+#endif
             localPlayer.BroadcastStats(oxygen, maxOxygen, health, food, water, infectionAmount);
         }
     }

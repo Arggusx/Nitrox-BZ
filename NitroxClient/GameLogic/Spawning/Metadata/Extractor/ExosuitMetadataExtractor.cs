@@ -8,8 +8,15 @@ public class ExosuitMetadataExtractor : EntityMetadataExtractor<Exosuit, Exosuit
     public override ExosuitMetadata Extract(Exosuit exosuit)
     {
         LiveMixin liveMixin = exosuit.liveMixin;
+#if BELOWZERO
+        ICustomizeable subName = exosuit.colorNameControl;
+        // Below Zero vehicles do not track whether they are inside a precursor building
+        const bool inPrecursor = false;
+#else
         SubName subName = exosuit.subName;
+        bool inPrecursor = exosuit.precursorOutOfWater;
+#endif
 
-        return new(liveMixin.health, exosuit.precursorOutOfWater, SubNameInputMetadataExtractor.GetName(subName), SubNameInputMetadataExtractor.GetColors(subName));
+        return new(liveMixin.health, inPrecursor, SubNameInputMetadataExtractor.GetName(subName), SubNameInputMetadataExtractor.GetColors(subName));
     }
 }

@@ -1,3 +1,4 @@
+#if SUBNAUTICA // EscapePod does not exist in Below Zero (it uses a drop pod)
 using Nitrox.Model.Subnautica.DataStructures.GameLogic.Entities.Metadata;
 using NitroxClient.GameLogic.Spawning.Metadata.Processor.Abstract;
 using UnityEngine;
@@ -73,3 +74,5 @@ public class EscapePodMetadataProcessor : EntityMetadataProcessor<EscapePodMetad
         }
     }
 }
+
+#endif

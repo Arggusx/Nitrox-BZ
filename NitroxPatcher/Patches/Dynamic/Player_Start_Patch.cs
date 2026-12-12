@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Below Zero has no Cyclops; adding CyclopsMotor sets rb.isKinematic = true and breaks underwater swimming physics
 using System.Reflection;
 using NitroxClient.MonoBehaviours.Cyclops;
 
@@ -20,3 +21,4 @@ public sealed partial class Player_Start_Patch : NitroxPatch, IDynamicPatch
         Player.mainObject.AddComponent<CyclopsMotor>().Initialize(groundMotor);
     }
 }
+#endif

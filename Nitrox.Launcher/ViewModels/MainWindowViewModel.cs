@@ -97,7 +97,20 @@ internal partial class MainWindowViewModel : ViewModelBase, IRoutingScreen
         {
             bool lightModeEnabled = keyValueStore.GetIsLightModeEnabled();
             Dispatcher.UIThread.Invoke(() => Application.Current!.RequestedThemeVariant = lightModeEnabled ? ThemeVariant.Light : ThemeVariant.Dark);
-            GameInstallationFinder.FindGameCached(GameInfo.Subnautica);
+            if (keyValueStore.HasSelectedGame())
+            {
+                // Only the game the player picked is looked for: the other one doesn't have to be installed.
+                // Switching game on the play screen looks for the newly picked one
+                NitroxUser.CurrentGame = keyValueStore.GetSelectedGame();
+                GameInstallationFinder.FindGameCached(NitroxUser.CurrentGame);
+            }
+            else
+            {
+                // First start: players may own only one of the games, so the installed one is picked (Subnautica first)
+                NitroxUser.CurrentGame = GameInfo.All.FirstOrDefault(game => GameInstallationFinder.FindGameCached(game) is { IsOk: true }) ?? GameInfo.Subnautica;
+                keyValueStore.SetSelectedGame(NitroxUser.CurrentGame);
+                Log.Info($"Selected {NitroxUser.CurrentGame.FullName} as the game to play");
+            }
 
             if (!NitroxEnvironment.IsReleaseMode)
             {

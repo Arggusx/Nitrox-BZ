@@ -29,14 +29,15 @@ public static class GameInstallationFinder
 
     /// <summary>
     ///     Searches the system for a valid installation of a game.
-    ///     If found saves it to <see cref="NitroxUser.GamePath" /> / <see cref="NitroxUser.GamePlatform" /> and returns the
+    ///     If found saves it with <see cref="NitroxUser.SetGamePathAndPlatform(GameInfo, string, Nitrox.Model.Platforms.Store.Interfaces.IGamePlatform)" /> and returns the
     ///     valid result.
     /// </summary>
     public static GameFinderResult FindGameCached(GameInfo gameInfo, GameLibraries gameLibraries = GameLibraries.ALL)
     {
-        if (!string.IsNullOrWhiteSpace(NitroxUser.GamePath) && NitroxUser.GamePlatform is { } platform)
+        // The cached path is ignored once the game is gone from it (e.g. uninstalled)
+        if (NitroxUser.GetGamePath(gameInfo) is { Length: > 0 } cachedPath && GameInstallationHelper.HasGameExecutable(cachedPath, gameInfo) && NitroxUser.GetGamePlatform(gameInfo) is { } platform)
         {
-            return GameFinderResult.Ok(NitroxUser.GamePath) with
+            return GameFinderResult.Ok(cachedPath) with
             {
                 Origin = platform switch
                 {
@@ -55,7 +56,7 @@ public static class GameInstallationFinder
         if (potentiallyValidResult is { IsOk: true })
         {
             Log.Debug($"Game installation was found by {potentiallyValidResult.FinderName} at '{potentiallyValidResult.Path}'");
-            NitroxUser.SetGamePathAndPlatform(potentiallyValidResult.Path, GamePlatforms.GetPlatformByFlag(potentiallyValidResult.Origin) ?? GamePlatforms.GetPlatformByGameDir(potentiallyValidResult.Path));
+            NitroxUser.SetGamePathAndPlatform(gameInfo, potentiallyValidResult.Path, GamePlatforms.GetPlatformByFlag(potentiallyValidResult.Origin) ?? GamePlatforms.GetPlatformByGameDir(potentiallyValidResult.Path));
             return potentiallyValidResult;
         }
 

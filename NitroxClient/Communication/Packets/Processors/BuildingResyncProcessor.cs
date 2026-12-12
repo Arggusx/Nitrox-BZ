@@ -55,9 +55,10 @@ internal sealed class BuildingResyncProcessor(Entities entities, EntityMetadataM
         }
         foreach (VehicleDockingBay vehicleDockingBay in @base.GetComponentsInChildren<VehicleDockingBay>(true))
         {
-            if (vehicleDockingBay.dockedVehicle)
+            GameObject dockedObject = vehicleDockingBay.GetDockedGameObject();
+            if (dockedObject)
             {
-                UnityEngine.Object.Destroy(vehicleDockingBay.dockedVehicle.gameObject);
+                UnityEngine.Object.Destroy(dockedObject);
                 vehicleDockingBay.SetVehicleUndocked();
             }
         }

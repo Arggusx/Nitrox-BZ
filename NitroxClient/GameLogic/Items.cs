@@ -98,6 +98,20 @@ public class Items
         // there is a theoretical possibility of a stray remote tracking packet that re-adds the monobehavior, this is purely a safety call.
         RemoveAnyRemoteControl(gameObject);
 
+#if BELOWZERO
+        // A dropped snowball is a projectile (SnowBall.Throw calls Pickupable.Drop) which destroys itself on its first impact or soon after
+        // reaching the water (SnowBall.OnCollisionEnter and Update). As a world entity it would hang forever where it left the hand for the
+        // other players, so it is removed from the server instead (it was in this player's inventory until now).
+        if (gameObject.GetComponent<SnowBall>())
+        {
+            if (gameObject.TryGetNitroxId(out NitroxId snowBallId))
+            {
+                packetSender.Send(new EntityDestroyed(snowBallId));
+            }
+            return;
+        }
+#endif
+
         // WaterParkCreatures need at least one ManagedUpdate to run so their data is correctly refreshed (isMature and timeNextBreed)
         if (gameObject.TryGetComponent(out WaterParkCreature waterParkCreature))
         {

@@ -45,6 +45,12 @@ public sealed partial record ServerStartOptions
     [ConfigurationKeyName("embedded")]
     public bool IsEmbedded { get; set; }
 
+    /// <summary>
+    ///     Gets or sets the <see cref="GameInfo.Name" /> of the game the world belongs to. Defaults to Subnautica.
+    /// </summary>
+    [ConfigurationKeyName("game")]
+    public string GameName { get; set; } = GameInfo.Subnautica.Name;
+
     [OptionsValidator]
     public partial class Validator : IValidateOptions<ServerStartOptions>;
 }

@@ -15,7 +15,11 @@ public class PlayerListTab : NitroxPDATab
 
     public override uGUI_PDATab uGUI_PDATab => tab;
 
+#if BELOWZERO
+    public override PDATab PDATabId => (PDATab)9;
+#else
     public override PDATab PDATabId => (PDATab)8;
+#endif
 
     public override void OnInitializePDA(uGUI_PDA uGUI_PDA)
     {

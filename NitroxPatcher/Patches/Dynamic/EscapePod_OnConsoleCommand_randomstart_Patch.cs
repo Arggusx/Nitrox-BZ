@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Below Zero has no escape pod
 using System.Reflection;
 
 namespace NitroxPatcher.Patches.Dynamic;
@@ -12,3 +13,5 @@ public sealed partial class EscapePod_OnConsoleCommand_randomstart_Patch : Nitro
         return false;
     }
 }
+
+#endif

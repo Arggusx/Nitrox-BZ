@@ -61,7 +61,11 @@ public sealed class PdaInitialSyncProcessor : InitialSyncProcessor
             // We don't do as in PDAEncyclopedia.Deserialize because we don't persist the entry's fields which are useless
             foreach (string entry in entries)
             {
+#if BELOWZERO
+                PDAEncyclopedia.Add(entry, false, false);
+#else
                 PDAEncyclopedia.Add(entry, false);
+#endif
             }
         }
         yield break;

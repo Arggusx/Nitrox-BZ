@@ -17,6 +17,9 @@ public class NitroxBootstrapper : MonoBehaviour
         gameObject.AddComponent<SceneCleanerPreserve>();
         gameObject.AddComponent<NitroxMainMenuModifications>();
         gameObject.AddComponent<DiscordClient>();
+#if BELOWZERO
+        gameObject.AddComponent<Gui.Input.LegacyKeyBindingPoller>();
+#endif
 
 #if DEBUG
         EnableDeveloperFeatures();

@@ -49,7 +49,10 @@
                                 IsHitTestVisible="{Binding !ServerIsOnline}"
                                 ToolTip.Tip="Set a custom server icon">
                                 <Grid>
-                                    <Image IsVisible="{Binding ServerIcon, Converter={converters:EqualityConverter}}" Source="/Assets/Images/subnautica-icon.png" />
+                                    <Panel IsVisible="{Binding ServerIcon, Converter={converters:EqualityConverter}}">
+                                        <Image IsVisible="{Binding !Server.IsBelowZero, FallbackValue=True}" Source="/Assets/Images/subnautica-icon.png" />
+                                        <Image IsVisible="{Binding Server.IsBelowZero, FallbackValue=False}" Source="/Assets/Images/subnautica-bz-icon.png" />
+                                    </Panel>
                                     <Border
                                         CornerRadius="12"
                                         Height="70"

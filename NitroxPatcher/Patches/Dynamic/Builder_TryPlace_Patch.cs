@@ -34,6 +34,22 @@ public sealed partial class Builder_TryPlace_Patch : NitroxPatch, IDynamicPatch
         new(Call, Reflect.Method(() => GhostCreated(default)))
     };
 
+#if BELOWZERO
+    public static readonly InstructionsPattern AddInstructionPattern2 = new()
+    {
+        Ldloc_S,
+        Ldloc_S,
+        Or,
+        { new() { OpCode = Callvirt, Operand = new(nameof(Constructable), nameof(Constructable.SetIsInside)) }, "Insert2" }
+    };
+
+    public static readonly List<CodeInstruction> InstructionsToAdd2 = new()
+    {
+        new(Ldloc_3),
+        new(Callvirt, Reflect.Method((GameObject go) => go.GetComponentInParent<Constructable>())),
+        new(Call, Reflect.Method(() => GhostCreated(default)))
+    };
+#else
     public static readonly InstructionsPattern AddInstructionPattern2 = new()
     {
         Ldloc_S,
@@ -48,6 +64,7 @@ public sealed partial class Builder_TryPlace_Patch : NitroxPatch, IDynamicPatch
         TARGET_METHOD.Ldloc<Constructable>(),
         new(Call, Reflect.Method(() => GhostCreated(default)))
     };
+#endif
 
     public static IEnumerable<CodeInstruction> Transpiler(MethodBase original, IEnumerable<CodeInstruction> instructions) =>
         instructions.Transform(AddInstructionPattern1, (label, instruction) =>

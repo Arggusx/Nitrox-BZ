@@ -95,8 +95,13 @@ public class MainMenuServerButton : MonoBehaviour
     {
         uGUI_MainMenu.main.OnRightSideOpened(deleteCg.gameObject);
         uGUI_LegendBar.ClearButtons();
+#if BELOWZERO
+        uGUI_LegendBar.ChangeButton(0, uGUI.FormatButton(GameInput.Button.UICancel, false, " / ", false), Language.main.GetFormat("Back"));
+        uGUI_LegendBar.ChangeButton(1, uGUI.FormatButton(GameInput.Button.UISubmit, false, " / ", false), Language.main.GetFormat("ItemSelectorSelect"));
+#else
         uGUI_LegendBar.ChangeButton(0, GameInput.FormatButton(GameInput.Button.UICancel), Language.main.GetFormat("Back"));
         uGUI_LegendBar.ChangeButton(1, GameInput.FormatButton(GameInput.Button.UISubmit), Language.main.GetFormat("ItemSelectorSelect"));
+#endif
         StartCoroutine(loadButtonRef.ShiftAlpha(loadCg, 0.0f, loadButtonRef.animTime, loadButtonRef.alphaPower, false));
         StartCoroutine(loadButtonRef.ShiftAlpha(deleteCg, 1f, loadButtonRef.animTime, loadButtonRef.alphaPower, true, cancelDeleteButton));
         StartCoroutine(loadButtonRef.ShiftPos(loadCg, MainMenuLoadButton.target.left, MainMenuLoadButton.target.centre, loadButtonRef.animTime, loadButtonRef.posPower));

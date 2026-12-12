@@ -6,7 +6,11 @@ namespace NitroxPatcher.Patches.Dynamic;
 
 public sealed partial class Player_SetCurrentSub_Patch : NitroxPatch, IDynamicPatch
 {
+#if BELOWZERO
+    private static readonly MethodInfo TARGET_METHOD = Reflect.Method((Player t) => t.SetCurrentSub(default));
+#else
     private static readonly MethodInfo TARGET_METHOD = Reflect.Method((Player t) => t.SetCurrentSub(default, default));
+#endif
 
     public static void Prefix(Player __instance, SubRoot sub)
     {

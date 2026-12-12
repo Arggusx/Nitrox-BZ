@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Below Zero has no escape pod
 using System.Reflection;
 using NitroxClient.MonoBehaviours;
 
@@ -13,3 +14,5 @@ public sealed partial class EscapePodFirstUseCinematicsController_OnSceneObjects
 
     public static bool Prefix(EscapePodFirstUseCinematicsController __instance) => !Multiplayer.Active;
 }
+
+#endif

@@ -21,8 +21,14 @@ public abstract class VehicleMetadataProcessor<T> : EntityMetadataProcessor<T> w
 
     protected void SetInPrecursor(Vehicle vehicle, bool inPrecursor)
     {
+#if SUBNAUTICA // Below Zero vehicles do not track whether they are inside a precursor building
         vehicle.precursorOutOfWater = inPrecursor;
+#endif
     }
 
+#if BELOWZERO
+    protected void SetNameAndColors(ICustomizeable subName, string text, NitroxVector3[] nitroxColor) => SubNameInputMetadataProcessor.SetNameAndColors(subName, text, nitroxColor);
+#else
     protected void SetNameAndColors(SubName subName, string text, NitroxVector3[] nitroxColor) => SubNameInputMetadataProcessor.SetNameAndColors(subName, text, nitroxColor);
+#endif
 }

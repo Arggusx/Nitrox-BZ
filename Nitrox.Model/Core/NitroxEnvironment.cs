@@ -71,6 +71,18 @@ public static class NitroxEnvironment
         }
     }
 
+    /// <summary>
+    ///     Minimum version of the given game supported by this Nitrox build.
+    /// </summary>
+    public static int GetGameMinimumVersion(GameInfo game)
+    {
+        if (!int.TryParse(ExecutingAssembly.GetMetaData(game.MinimumVersionMetadataKey), out int result))
+        {
+            throw new Exception($"Failed to extract compatible {game.FullName} version number from embedded metadata");
+        }
+        return result;
+    }
+
     public static string GitHash => ExecutingAssembly.GetMetaData("GitHash") ?? "";
 
     public static Types Type { get; private set; } = Types.NORMAL;

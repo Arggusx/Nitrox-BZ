@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,11 +49,18 @@ internal sealed class Program
         configuration.Bind(startOptions);
         ConsoleUnhandledErrorHandler.WaitForKey = !startOptions.IsEmbedded;
 
+        GameInfo game = GameInfo.FromName(startOptions.GameName) ?? throw new ArgumentException($"Unknown game '{startOptions.GameName}'. Known games: {string.Join(", ", GameInfo.All.Select(g => g.Name))}");
+        // The server is built against the code of one game (see GameTarget in Directory.Build.props).
+        if (game != GameInfo.CompiledTarget)
+        {
+            throw new NotSupportedException($"This Nitrox server is built for {GameInfo.CompiledTarget.FullName} and cannot host a {game.FullName} world.");
+        }
+        NitroxUser.CurrentGame = game;
         if (startOptions.GamePath == null)
         {
-            if (!GameInstallationFinder.FindGameCached(GameInfo.Subnautica))
+            if (!GameInstallationFinder.FindGameCached(game))
             {
-                throw new DirectoryNotFoundException("Could not find Subnautica installation.");
+                throw new DirectoryNotFoundException($"Could not find {game.FullName} installation.");
             }
             startOptions.GamePath = NitroxUser.GamePath;
         }
@@ -102,7 +110,7 @@ internal sealed class Program
                .AddPackets()
                .AddLocalServerManagement()
                // Add internal services
-               .AddSingleton(GameInfo.Subnautica)
+               .AddSingleton(NitroxUser.CurrentGame)
                .AddSubnauticaResources()
                .AddWorld()
                .AddSaving()

@@ -99,6 +99,14 @@ namespace NitroxClient.GameLogic.Helper
                 StorageContainer storageContainer = parent.RequireComponentInChildren<StorageContainer>(true);
                 return storageContainer.TryGetIdOrWarn(out ownerId);
             }
+#if BELOWZERO
+            // The drop pod's StorageRoot is a child of the pod itself, not of its locker which holds the locker's id (see LifepodDropManager)
+            else if (parent.GetComponent<LifepodDrop>())
+            {
+                StorageContainer storageContainer = parent.RequireComponentInChildren<StorageContainer>(true);
+                return storageContainer.TryGetIdOrWarn(out ownerId);
+            }
+#endif
 
             return parent.TryGetIdOrWarn(out ownerId);
         }

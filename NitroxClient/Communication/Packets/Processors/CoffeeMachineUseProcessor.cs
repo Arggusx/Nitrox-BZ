@@ -41,7 +41,9 @@ internal sealed class CoffeeMachineUseProcessor : IClientPacketProcessor<CoffeeM
                 machine.waterSoundSlot1.Play();
             }
             machine.vfxController.Play(0);
+#if SUBNAUTICA
             machine.timeLastUseSlot1 = Time.time;
+#endif
         }
         else
         {
@@ -50,7 +52,9 @@ internal sealed class CoffeeMachineUseProcessor : IClientPacketProcessor<CoffeeM
                 machine.waterSoundSlot2.Play();
             }
             machine.vfxController.Play(1);
+#if SUBNAUTICA
             machine.timeLastUseSlot2 = Time.time;
+#endif
         }
         return Task.CompletedTask;
     }

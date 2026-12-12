@@ -173,7 +173,9 @@ namespace NitroxClient.MonoBehaviours
             gameObject.AddComponent<BuildingHandler>();
             gameObject.AddComponent<MovementBroadcaster>();
             gameObject.AddComponent<PlayerPingManager>();
+#if SUBNAUTICA
             VirtualCyclops.Initialize();
+#endif
         }
 
         public void StopCurrentSession()

@@ -11,7 +11,11 @@ namespace NitroxPatcher.Patches.Dynamic;
 /// </summary>
 public sealed partial class Survival_Use_Patch : NitroxPatch, IDynamicPatch
 {
+#if BELOWZERO
+    private static readonly MethodInfo TARGET_METHOD = Reflect.Method((Survival t) => t.Use(default(GameObject), default(Inventory)));
+#else
     private static readonly MethodInfo TARGET_METHOD = Reflect.Method((Survival t) => t.Use(default(GameObject)));
+#endif
 
     public static void Postfix(bool __result, GameObject useObj)
     {

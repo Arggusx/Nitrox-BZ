@@ -55,29 +55,14 @@ internal sealed class VehicleDockingProcessor(Vehicles vehicles) : IClientPacket
 
         // DockVehicle sets the rigid body kinematic of the vehicle to true, we don't want that behaviour
         // Therefore disable kinematic (again) to remove the bouncing behavior
-        DockRemoteVehicle(vehicleDockingBay, vehicle);
+        vehicleDockingBay.DockRemoteVehicle(vehicle);
+        // We are only actually adding the health if we have a lock on the vehicle so we're fine to keep this routine going on.
+        // If vehicle ownership changes then it'll still be fine because the verification will still be on the vehicle ownership.
+        vehicleDockingBay.CancelInvoke(nameof(VehicleDockingBay.RepairVehicle));
+        vehicleDockingBay.InvokeRepeating(nameof(VehicleDockingBay.RepairVehicle), 0.0f, 5f);
         vehicle.useRigidbody.isKinematic = false;
 
         yield return Yielders.WaitFor2Seconds;
         vehicles.SetOnPilotMode(vehicleId, sessionId, false);
-    }
-
-    /// Copy of
-    /// <see cref="VehicleDockingBay.DockVehicle" />
-    /// without the player centric bits
-    private void DockRemoteVehicle(VehicleDockingBay bay, Vehicle vehicle)
-    {
-        bay.dockedVehicle = vehicle;
-        LargeWorldStreamer.main.cellManager.UnregisterEntity(bay.dockedVehicle.gameObject);
-        bay.dockedVehicle.transform.parent = bay.GetSubRoot().transform;
-        vehicle.docked = true;
-        bay.vehicle_docked_param = true;
-        SkyEnvironmentChanged.Broadcast(vehicle.gameObject, bay.subRoot);
-        bay.GetSubRoot().BroadcastMessage("UnlockDoors", SendMessageOptions.DontRequireReceiver);
-
-        // We are only actually adding the health if we have a lock on the vehicle so we're fine to keep this routine going on.
-        // If vehicle ownership changes then it'll still be fine because the verification will still be on the vehicle ownership.
-        bay.CancelInvoke(nameof(VehicleDockingBay.RepairVehicle));
-        bay.InvokeRepeating(nameof(VehicleDockingBay.RepairVehicle), 0.0f, 5f);
     }
 }

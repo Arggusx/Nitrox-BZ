@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+#if SUBNAUTICA // Below Zero tools have no onLightsToggled callback, see ToggleLights_SetLightsActive_BelowZero_Patch
+using System.Reflection;
 using NitroxClient.Communication.Abstract;
 using Nitrox.Model.DataStructures;
 
@@ -16,3 +17,5 @@ public sealed partial class FlashLight_onLightsToggled_Patch : NitroxPatch, IDyn
         }
     }
 }
+
+#endif

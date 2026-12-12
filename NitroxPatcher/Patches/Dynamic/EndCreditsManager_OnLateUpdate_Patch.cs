@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Below Zero's credits don't load the Cleaner scene
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -34,3 +35,5 @@ public sealed partial class EndCreditsManager_OnLateUpdate_Patch : NitroxPatch, 
         JoinServerBackend.StopMultiplayerClient();
     }
 }
+
+#endif

@@ -180,6 +180,9 @@ internal static partial class ServiceCollectionExtensions
                     .AddSingleton<SubnauticaUweWorldEntityFactory>()
                     .AddSingleton<IEntityBootstrapperManager, SubnauticaEntityBootstrapperManager>()
                     .AddSingleton<EntitySpawnPointFactory, SubnauticaEntitySpawnPointFactory>();
+#if BELOWZERO
+            services.AddSingleton<LifepodDropManager>();
+#endif
 
             return services;
         }

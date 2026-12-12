@@ -106,8 +106,11 @@ public class MainMenuNotificationPanel : MonoBehaviour, uGUI_INavigableIconGrid,
         yield return request;
 
         Texture2D tex = request.Result;
-        loadingCircle.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
-        loadingCircle.type = Image.Type.Filled;
+        if (tex)
+        {
+            loadingCircle.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+            loadingCircle.type = Image.Type.Filled;
+        }
     }
 
     private void Update()

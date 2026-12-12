@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Unity Input System, Below Zero uses LegacyKeyBindingPoller
 using System.Reflection;
 
 namespace NitroxPatcher.Patches.Persistent;
@@ -24,3 +25,5 @@ public partial class uGUI_TabbedControlsPanel_AddBindingOption_Patch : NitroxPat
         return true;
     }
 }
+
+#endif

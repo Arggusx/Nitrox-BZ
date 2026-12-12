@@ -18,14 +18,23 @@ public sealed partial class SubNameInput_OnNameChange_Patch : NitroxPatch, IDyna
 
     public static bool TryGetTargetId(SubNameInput subNameInput, out object target, out NitroxId targetId)
     {
+#if BELOWZERO
+        // Below Zero targets an ICustomizeable, which is a ColorNameControl (vehicles) or a BaseName (bases)
+        UnityEngine.Component subName = subNameInput.target as UnityEngine.Component;
+#else
         SubName subName = subNameInput.target;
+#endif
         if (!subName)
         {
             target = null;
             targetId = null;
             return false;
         }
+#if BELOWZERO
+        if (subName.TryGetComponentInParent(out Vehicle vehicle, true))
+#else
         if (subName.TryGetComponent(out Vehicle vehicle))
+#endif
         {
             target = vehicle;
             return vehicle.TryGetNitroxId(out targetId);

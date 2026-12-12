@@ -60,6 +60,15 @@ internal sealed partial class ServerEntry : ObservableObject
     public partial SubnauticaGameMode GameMode { get; set; } = serverDefaults.GameMode;
 
     /// <summary>
+    ///     Game the world belongs to, from the "Game" key of server.cfg.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBelowZero))]
+    public partial GameInfo Game { get; set; } = GameInfo.Subnautica;
+
+    public bool IsBelowZero => Game == GameInfo.SubnauticaBelowZero;
+
+    /// <summary>
     ///     Should not be set to persist <see cref="IsEmbedded"/> change. Use <see cref="IKeyValueStore" /> instead.
     /// </summary>
     [ObservableProperty]
@@ -168,7 +177,7 @@ internal sealed partial class ServerEntry : ObservableObject
         return entry;
     }
 
-    public static async Task<ServerEntry?> CreateNew(string saveDir, SubnauticaGameMode saveGameMode)
+    public static async Task<ServerEntry?> CreateNew(string saveDir, SubnauticaGameMode saveGameMode, GameInfo game)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(saveDir);
 
@@ -178,6 +187,7 @@ internal sealed partial class ServerEntry : ObservableObject
 
         await File.WriteAllTextAsync(Path.Combine(saveDir, $"Version{NitroxConstants.SAVE_FILE_ENDING}"), (string?)null);
         config.GameMode = saveGameMode;
+        config.Game = game.Name;
         NitroxConfig.CreateFile(saveDir, config);
 
         return await FromDirectoryAsync(saveDir);
@@ -192,7 +202,7 @@ internal sealed partial class ServerEntry : ObservableObject
         if (Process?.Id != processId)
         {
             await ResetCtsAsync();
-            Process = ServerProcess.Start(Path.Combine(KeyValueStore.Instance.GetSavesPath(), Name), cts, ShouldAttachAsEmbedded(), processId);
+            Process = ServerProcess.Start(Path.Combine(KeyValueStore.Instance.GetSavesPath(), Name), Game, cts, ShouldAttachAsEmbedded(), processId);
         }
         if (Process is { IsRunning: true })
         {
@@ -257,6 +267,7 @@ internal sealed partial class ServerEntry : ObservableObject
         Password = config.ServerPassword;
         Seed = config.Seed;
         GameMode = config.GameMode;
+        Game = GameInfo.FromName(config.Game) ?? GameInfo.Subnautica;
         PlayerPermissions = config.DefaultPlayerPerm;
         AutoSaveInterval = config.SaveInterval / 1000;
         MaxPlayers = config.MaxConnections;
@@ -296,7 +307,7 @@ internal sealed partial class ServerEntry : ObservableObject
         // Start server and add notify when server closed.
         await ResetCtsAsync();
         IsEmbedded = embedded;
-        Process = ServerProcess.Start(Path.Combine(savesDir, Name), cts, embedded, existingProcessId);
+        Process = ServerProcess.Start(Path.Combine(savesDir, Name), Game, cts, embedded, existingProcessId);
 
         Output.Clear();
         IsServerStarting = true;
@@ -401,7 +412,7 @@ internal sealed partial class ServerEntry : ObservableObject
         public int Id => serverProcess?.Id ?? -1;
         public bool IsRunning => serverProcess is { IsRunning: true };
 
-        private ServerProcess(string saveDir, CancellationTokenSource cts, bool isEmbeddedMode = false, int processId = -1)
+        private ServerProcess(string saveDir, GameInfo game, CancellationTokenSource cts, bool isEmbeddedMode = false, int processId = -1)
         {
             cts.Token.Register(Dispose);
             if (processId <= 0)
@@ -413,7 +424,14 @@ internal sealed partial class ServerEntry : ObservableObject
                     throw new Exception($"{nameof(launcherPath)} must be set");
                 }
 
-                string serverFile = Path.Combine(launcherPath, GetServerFileName());
+                // The server is compiled against the game code, so Below Zero worlds are hosted by its own server build (see Nitrox.Launcher.csproj)
+                string serverFile = game == GameInfo.SubnauticaBelowZero
+                    ? Path.Combine(launcherPath, "BelowZero", GetServerFileName())
+                    : Path.Combine(launcherPath, GetServerFileName());
+                if (!File.Exists(serverFile))
+                {
+                    throw new FileNotFoundException($"The Nitrox server for {game.FullName} is missing. Was Nitrox built with {game.FullName} installed?", serverFile);
+                }
                 ProcessStartInfo startInfo = new(serverFile)
                 {
                     WorkingDirectory = launcherPath,
@@ -422,7 +440,9 @@ internal sealed partial class ServerEntry : ObservableObject
                         "--save",
                         saveName,
                         "--game-path",
-                        NitroxUser.GamePath
+                        NitroxUser.GetGamePath(game),
+                        "--game",
+                        game.Name
                     },
                     WindowStyle = isEmbeddedMode ? ProcessWindowStyle.Hidden : ProcessWindowStyle.Normal,
                     CreateNoWindow = isEmbeddedMode
@@ -459,7 +479,7 @@ internal sealed partial class ServerEntry : ObservableObject
             }
         }
 
-        public static ServerProcess Start(string saveDir, CancellationTokenSource cts, bool isEmbedded, int processId) => new(saveDir, cts, isEmbedded, processId);
+        public static ServerProcess Start(string saveDir, GameInfo game, CancellationTokenSource cts, bool isEmbedded, int processId) => new(saveDir, game, cts, isEmbedded, processId);
 
         public void Dispose()
         {

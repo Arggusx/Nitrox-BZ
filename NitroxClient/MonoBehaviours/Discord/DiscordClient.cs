@@ -96,7 +96,7 @@ public class DiscordClient : MonoBehaviour
                 return;
             }
 
-            activityManager.RegisterSteam((uint)GameInfo.Subnautica.SteamAppId);
+            activityManager.RegisterSteam((uint)GameInfo.CompiledTarget.SteamAppId);
             activityManager.OnActivityJoinRequest += ActivityJoinRequest;
             activityManager.OnActivityJoin += ActivityJoin;
 

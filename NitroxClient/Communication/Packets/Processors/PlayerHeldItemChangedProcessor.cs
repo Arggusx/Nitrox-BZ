@@ -92,10 +92,12 @@ internal sealed class PlayerHeldItemChangedProcessor : IClientPacketProcessor<Pl
                     tool.mainCollider.enabled = false;
                 }
                 tool.GetComponent<Rigidbody>().isKinematic = true;
+#if SUBNAUTICA // Below Zero's Floater has no extra collider, mainCollider already covers it
                 if (tool.TryGetComponent(out Floater floater))
                 {
                     floater.collider.enabled = false;
                 }
+#endif
                 item.SetActive(true);
                 tool.SetHandIKTargetsEnabled(true);
                 SafeAnimator.SetBool(player.ArmsController.GetComponent<Animator>(), $"holding_{tool.animToolName}", true);
@@ -116,10 +118,12 @@ internal sealed class PlayerHeldItemChangedProcessor : IClientPacketProcessor<Pl
                     tool.mainCollider.enabled = true;
                 }
                 tool.GetComponent<Rigidbody>().isKinematic = false;
+#if SUBNAUTICA
                 if (tool.TryGetComponent(out floater))
                 {
                     floater.collider.enabled = true;
                 }
+#endif
                 pickupable.inventoryItem.item.Reparent(inventory.tr);
                 foreach (Animator componentsInChild in tool.GetComponentsInChildren<Animator>())
                 {

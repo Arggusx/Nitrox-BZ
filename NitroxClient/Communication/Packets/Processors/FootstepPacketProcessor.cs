@@ -33,6 +33,12 @@ internal sealed class FootstepPacketProcessor : IClientPacketProcessor<FootstepP
         Optional<RemotePlayer> player = remotePlayerManager.Find(packet.SessionId);
         if (player.HasValue && player.Value.Body)
         {
+#if BELOWZERO
+            // Below Zero uses a single footstep event whose surface is chosen with an FMOD parameter
+            FMODAsset? asset = packet.AssetIndex is FootstepPacket.StepSounds.PRECURSOR or FootstepPacket.StepSounds.METAL or FootstepPacket.StepSounds.LAND
+                ? localFootstepSounds.Value.footStepSound
+                : null;
+#else
             FMODAsset? asset = packet.AssetIndex switch
             {
                 FootstepPacket.StepSounds.PRECURSOR => localFootstepSounds.Value.precursorInteriorSound,
@@ -40,6 +46,7 @@ internal sealed class FootstepPacketProcessor : IClientPacketProcessor<FootstepP
                 FootstepPacket.StepSounds.LAND => localFootstepSounds.Value.landSound,
                 _ => null
             };
+#endif
 
             if (!asset)
             {

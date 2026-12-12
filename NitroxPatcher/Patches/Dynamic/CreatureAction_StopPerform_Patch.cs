@@ -7,7 +7,11 @@ namespace NitroxPatcher.Patches.Dynamic;
 /// </summary>
 public sealed partial class CreatureAction_StopPerform_Patch : NitroxPatch, IDynamicPatch
 {
+#if BELOWZERO
+    public static readonly MethodInfo TARGET_METHOD = Reflect.Method((CreatureAction t) => t.StopPerform(default));
+#else
     public static readonly MethodInfo TARGET_METHOD = Reflect.Method((CreatureAction t) => t.StopPerform(default, default));
+#endif
 
     public static bool Prefix(CreatureAction __instance) => CreatureAction_StartPerform_Patch.Prefix(__instance);
 }

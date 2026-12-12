@@ -20,11 +20,20 @@ public class SeamothMetadataProcessor : VehicleMetadataProcessor<SeamothMetadata
             return;
         }
 
+#if BELOWZERO
+        ICustomizeable subName = seamoth.colorNameControl;
+        if (!seamoth.colorNameControl)
+        {
+            Log.ErrorOnce($"[{nameof(SeamothMetadataProcessor)}] Could not find {nameof(ColorNameControl)} on {gameObject}");
+            return;
+        }
+#else
         if (!gameObject.TryGetComponent(out SubName subName))
         {
             Log.ErrorOnce($"[{nameof(SeamothMetadataProcessor)}] Could not find {nameof(SubName)} on {gameObject}");
             return;
         }
+#endif
 
         using (PacketSuppressor<EntityMetadataUpdate>.Suppress())
         {

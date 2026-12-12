@@ -73,11 +73,20 @@ public class PlayerEntitySpawner : SyncEntitySpawner<PlayerEntity>
             Log.Debug($"Found sub root for {remotePlayer.PlayerName}. Will add him and update animation.");
             remotePlayer.SetSubRoot(subRoot);
         }
+#if SUBNAUTICA
         else if (parent.TryGetComponent(out EscapePod escapePod))
         {
             Log.Debug($"Found EscapePod for {remotePlayer.PlayerName}.");
             remotePlayer.SetEscapePod(escapePod);
         }
+#endif
+#if BELOWZERO
+        else if (parent.GetComponent<LifepodDrop>())
+        {
+            // The drop pod doesn't move, the remote player's world position is enough
+            Log.Debug($"{remotePlayer.PlayerName} is in the drop pod.");
+        }
+#endif
         else
         {
             Log.Error($"Found neither SubRoot component nor EscapePod on {parent.name} for {remotePlayer.PlayerName}.");

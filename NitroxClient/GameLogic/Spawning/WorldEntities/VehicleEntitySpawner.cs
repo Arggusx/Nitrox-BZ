@@ -107,11 +107,13 @@ public class VehicleEntitySpawner : EntitySpawner<VehicleEntity>
             DockVehicle(gameObject, parent.Value);
         }
         
+#if SUBNAUTICA // Below Zero has no construction fall override on vehicles
         // While spawning a vehicle, we want to make sure that it doesn't free fall as if it was just built by a constructor
         if (gameObject.TryGetComponent(out vehicle))
         {
             vehicle.constructionFallOverride = false;
         }
+#endif
 
         result.Set(gameObject);
     }
@@ -196,7 +198,7 @@ public class VehicleEntitySpawner : EntitySpawner<VehicleEntity>
             return;
         }
 
-        dockingBay.DockVehicle(vehicle);        
+        dockingBay.DockVehicleWithGameLogic(vehicle);        
     }
     
     private float GetCraftDuration(TechType techType)

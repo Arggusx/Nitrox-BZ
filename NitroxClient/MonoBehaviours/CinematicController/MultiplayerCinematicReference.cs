@@ -15,7 +15,12 @@ public class MultiplayerCinematicReference : MonoBehaviour
     private void Start()
     {
         // TODO: Currently only single EscapePod is supported, therefor EscapePod.main. Can probably be removed after we use one pod per intro sequence
+#if SUBNAUTICA
         isEscapePod = gameObject == EscapePod.main.gameObject;
+#else
+        // Below Zero has no escape pod
+        isEscapePod = false;
+#endif
     }
 
     public void CallStartCinematicMode(string key, int identifier, RemotePlayer player)

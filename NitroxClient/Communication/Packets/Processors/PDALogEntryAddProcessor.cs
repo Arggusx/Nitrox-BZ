@@ -10,7 +10,7 @@ internal sealed class PDALogEntryAddProcessor : IClientPacketProcessor<PDALogEnt
     {
         using (PacketSuppressor<PDALogEntryAdd>.Suppress())
         {
-            PDALog.Add(packet.Key);
+            PDALog.Add(packet.Key, true);
         }
         return Task.CompletedTask;
     }

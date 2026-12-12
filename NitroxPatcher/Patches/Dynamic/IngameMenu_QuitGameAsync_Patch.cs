@@ -20,9 +20,20 @@ public sealed partial class IngameMenu_QuitGameAsync_Patch : NitroxPatch, IDynam
     {
         return new CodeMatcher(instructions)
                .MatchEndForward(
+#if BELOWZERO
+                   new CodeMatch(instruction => instruction.LoadsConstant((long)GameOption.PermanentDeath)),
+                   new CodeMatch(OpCodes.Call, Reflect.Method(() => GameModeManager.GetOption<bool>(default)))
+               )
+               // Replace the permanent death check with "false" and drop its argument so that the stack stays balanced
+               .Set(OpCodes.Ldc_I4_0, null)
+               .Advance(-1)
+               .Set(OpCodes.Nop, null)
+               .Advance(1)
+#else
                    new CodeMatch(OpCodes.Call, Reflect.Method(() => GameModeUtils.IsPermadeath()))
                )
                .Set(OpCodes.Ldc_I4_0, null)
+#endif
                .MatchEndForward(
                    new CodeMatch(OpCodes.Ldsfld, Reflect.Field(() => LargeWorldStreamer.main))
                )

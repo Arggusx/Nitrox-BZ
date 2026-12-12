@@ -65,6 +65,7 @@ public sealed class PlayerInitialSyncProcessor : InitialSyncProcessor
 
     private static void SetupEscapePod(bool firstTimeConnecting)
     {
+#if SUBNAUTICA
         EscapePod escapePod = EscapePod.main;
         if (escapePod)
         {
@@ -80,6 +81,10 @@ public sealed class PlayerInitialSyncProcessor : InitialSyncProcessor
                 cinematicController.Initialize();
             }
         }
+#else
+        // Below Zero has no escape pod to set up
+        Log.Info($"No escape pod to set up in Below Zero, FirstTimeConnecting: {firstTimeConnecting}");
+#endif
     }
 
     private IEnumerator AddStartingItemsToPlayer(bool firstTimeConnecting)
@@ -115,6 +120,7 @@ public sealed class PlayerInitialSyncProcessor : InitialSyncProcessor
             Survival survivalComponent = Player.main.GetComponent<Survival>();
             survivalComponent.food = statsData.Food;
             survivalComponent.water = statsData.Water;
+#if SUBNAUTICA // The Kharaa infection only exists in Subnautica
             Player.main.infectedMixin.SetInfectedAmount(statsData.InfectionAmount);
 
             //If InfectionAmount is at least 1f then the infection reveal should have happened already.
@@ -123,6 +129,7 @@ public sealed class PlayerInitialSyncProcessor : InitialSyncProcessor
             {
                 Player.main.infectionRevealed = true;
             }
+#endif
 
             // We need to make the player invincible before he finishes loading because in some cases he will eventually die before loading
             Player.main.liveMixin.invincible = true;
@@ -146,7 +153,7 @@ public sealed class PlayerInitialSyncProcessor : InitialSyncProcessor
     private static void SetPlayerGameMode(SubnauticaGameMode gameMode)
     {
         Log.Info($"Received initial sync packet with gamemode {gameMode}");
-        GameModeUtils.SetGameMode((GameModeOption)(int)gameMode, GameModeOption.None);
+        GameModeHelper.SetLocalGameMode(gameMode);
     }
 
     private void ApplySettings(bool keepInventoryOnDeath, bool fastHatch, bool fastGrow, bool markDeathPointsWithBeacon)

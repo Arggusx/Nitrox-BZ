@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Unity Input System, Below Zero uses LegacyKeyBindingPoller
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -70,7 +71,10 @@ public partial class GameInputSystem_Initialize_Patch : NitroxPatch, IPersistent
         foreach (KeyBinding keyBinding in KeyBindingManager.KeyBindings)
         {
             GameInput.Button button = (GameInput.Button)buttonId++;
-            gameInputSystem.actions[button].started += keyBinding.Execute;
+            KeyBinding binding = keyBinding;
+            gameInputSystem.actions[button].started += _ => binding.Execute();
         }
     }
 }
+
+#endif

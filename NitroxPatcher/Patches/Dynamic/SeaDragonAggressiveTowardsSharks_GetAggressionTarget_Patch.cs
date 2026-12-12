@@ -1,3 +1,4 @@
+#if SUBNAUTICA // the patched type only exists in Subnautica
 using System.Reflection;
 using NitroxClient.GameLogic;
 using UnityEngine;
@@ -37,3 +38,5 @@ public sealed partial class SeaDragonAggressiveTowardsSharks_GetAggressionTarget
         return false;
     }
 }
+
+#endif

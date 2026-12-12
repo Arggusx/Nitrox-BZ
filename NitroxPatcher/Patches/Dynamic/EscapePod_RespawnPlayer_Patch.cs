@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Below Zero has no escape pod
 using System.Reflection;
 using NitroxClient.GameLogic;
 using Nitrox.Model.DataStructures;
@@ -15,3 +16,5 @@ public sealed partial class EscapePod_RespawnPlayer_Patch : NitroxPatch, IDynami
         Resolve<LocalPlayer>().BroadcastEscapePodChange(id);
     }
 }
+
+#endif

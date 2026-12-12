@@ -198,7 +198,12 @@ public static class Main
         }
 
         // Load DLLs where Nitrox launcher is first, if not found, use Subnautica's DLLs.
+        // Each game has its own Nitrox build. Keep in sync with NitroxUser.GetGameLibraryRelativePath (can't be called here, it's in a dependency).
+#if BELOWZERO
+        string dllPath = Path.Combine(nitroxLauncherDir.Value, "lib", "BelowZero", "net472", dllFileName);
+#else
         string dllPath = Path.Combine(nitroxLauncherDir.Value, "lib", "net472", dllFileName);
+#endif
         if (!File.Exists(dllPath))
         {
             Console.Write($"[Nitrox] [WARNING] Did not find '{dllFileName}' at '{dllPath}'");

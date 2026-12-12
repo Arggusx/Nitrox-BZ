@@ -1,3 +1,4 @@
+#if SUBNAUTICA // the patched type only exists in Subnautica
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -51,3 +52,5 @@ public sealed partial class PrecursorDoorMotorModeSetter_OnTriggerEnter_Patch : 
         }
     }
 }
+
+#endif

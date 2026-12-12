@@ -80,7 +80,11 @@ public sealed class AI
         // Code from AggressiveWhenSeeTarget.ScanForAggressionTarget
         creature.Aggression.Value = aggressionAmount;
         LastTarget lastTarget = aggressiveWhenSeeTarget.lastTarget;
+#if BELOWZERO
+        lastTarget.SetTargetInternal(targetObject, aggressiveWhenSeeTarget.targetPriority);
+#else
         lastTarget.SetTargetInternal(targetObject);
+#endif
         lastTarget.targetLocked = locked;
 
         if (aggressiveWhenSeeTarget.sightedSound && !aggressiveWhenSeeTarget.sightedSound.GetIsPlaying())

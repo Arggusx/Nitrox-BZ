@@ -133,6 +133,12 @@ public class Vehicles
                 PilotingChair pilotingChair = FindPilotingChairWithCache(gameObject, TechType.Cyclops);
                 remotePlayer.SetPilotingChair(pilotingChair);
             }
+#if BELOWZERO
+            else if (gameObject.GetComponent<SeaTruckMotor>() || gameObject.GetComponent<Hoverbike>())
+            {
+                remotePlayer.SetPilotedObject(isPiloting ? gameObject : null);
+            }
+#endif
             // TODO: [FUTURE] For any mods adding new vehicle with a piloting chair, there should be something done right here
         }
     }

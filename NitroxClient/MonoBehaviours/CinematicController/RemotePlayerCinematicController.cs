@@ -3,6 +3,12 @@ using NitroxClient.GameLogic;
 using UnityEngine;
 using static PlayerCinematicController;
 
+#if BELOWZERO
+using VrOptions = VRGameOptions;
+#else
+using VrOptions = GameOptions;
+#endif
+
 namespace NitroxClient.MonoBehaviours.CinematicController;
 
 /// <summary>
@@ -172,7 +178,7 @@ public class RemotePlayerCinematicController : MonoBehaviour, IManagedUpdateBeha
     private void SetVrActiveParam()
     {
         string paramaterName = "vr_active";
-        bool vrAnimationMode = GameOptions.GetVrAnimationMode();
+        bool vrAnimationMode = VrOptions.GetVrAnimationMode();
         if (animator != null)
         {
             animator.SetBool(paramaterName, vrAnimationMode);
@@ -194,7 +200,7 @@ public class RemotePlayerCinematicController : MonoBehaviour, IManagedUpdateBeha
 
         if (onlyUseEndTransformInVr)
         {
-            return GameOptions.GetVrAnimationMode();
+            return VrOptions.GetVrAnimationMode();
         }
 
         return true;
@@ -229,7 +235,7 @@ public class RemotePlayerCinematicController : MonoBehaviour, IManagedUpdateBeha
         if (!cinematicModeActive)
         {
             player = null;
-            if (!playInVr && GameOptions.GetVrAnimationMode())
+            if (!playInVr && VrOptions.GetVrAnimationMode())
             {
                 if (debug)
                 {
@@ -369,7 +375,7 @@ public class RemotePlayerCinematicController : MonoBehaviour, IManagedUpdateBeha
             transform = player.Body.GetComponent<Transform>();
         }
 
-        bool isVrAnimationMode = !GameOptions.GetVrAnimationMode();
+        bool isVrAnimationMode = !VrOptions.GetVrAnimationMode();
         switch (state)
         {
             case State.In:

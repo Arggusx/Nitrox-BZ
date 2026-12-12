@@ -44,7 +44,7 @@ public class ExosuitMovementReplicator : VehicleMovementReplicator
 
         // Update jet sound volume based on distance
         float jetVolume = SoundHelper.CalculateVolume(distanceToPlayer, jetLoopingSoundDistance, 1f);
-        EventInstance jetSoundHandle = exosuit.loopingJetSound.playing ? exosuit.loopingJetSound.evt : exosuit.loopingJetSound.evtStop;
+        EventInstance jetSoundHandle = GetJetSoundInstance();
         if (jetSoundHandle.hasHandle())
         {
             jetSoundHandle.setVolume(jetVolume);
@@ -77,13 +77,13 @@ public class ExosuitMovementReplicator : VehicleMovementReplicator
         {
             if (jetsActive && thrustPower > 0f)
             {
-                exosuit.loopingJetSound.Play();
+                PlayJetSound();
                 exosuit.fxcontrol.Play(0);
                 exosuit.areFXPlaying = true;
             }
             else
             {
-                exosuit.loopingJetSound.Stop();
+                StopJetSound(false);
                 exosuit.fxcontrol.Stop(0);
                 exosuit.areFXPlaying = false;
             }
@@ -132,21 +132,67 @@ public class ExosuitMovementReplicator : VehicleMovementReplicator
     {
         FMODWhitelist whitelist = this.Resolve<FMODWhitelist>();
 
-        whitelist.TryGetSoundData(exosuit.loopingJetSound.asset.path, out SoundData jetSoundData);
+        whitelist.TryGetSoundData(GetJetSoundPath(), out SoundData jetSoundData);
         jetLoopingSoundDistance = jetSoundData.Radius;
 
         whitelist.TryGetSoundData(DRILL_LOOP_SOUND_PATH, out SoundData drillSoundData);
         drillLoopSoundDistance = drillSoundData.Radius;
         
+#if BELOWZERO
+        if (FMODUWE.IsInvalidParameterId(exosuit.fmodIndexVelocity))
+        {
+            exosuit.fmodIndexVelocity = exosuit.ambienceSound.GetParameterIndex("velocity");
+        }
+#else
         if (FMODUWE.IsInvalidParameterId(exosuit.fmodIndexSpeed))
         {
             exosuit.fmodIndexSpeed = exosuit.ambienceSound.GetParameterIndex("speed");
         }
+#endif
         if (FMODUWE.IsInvalidParameterId(exosuit.fmodIndexRotate))
         {
             exosuit.fmodIndexRotate = exosuit.ambienceSound.GetParameterIndex("rotate");
         }
     }
+
+#if BELOWZERO
+    // Below Zero plays the exosuit jets with an FMOD Unity emitter instead of a looping custom emitter
+    private string GetJetSoundPath() => exosuit.jumpJetsSound.Event;
+
+    private EventInstance GetJetSoundInstance() => exosuit.jumpJetsSound.EventInstance;
+
+    private void PlayJetSound()
+    {
+        if (!exosuit.jumpJetsSound.IsPlaying())
+        {
+            exosuit.jumpJetsSound.Play();
+        }
+    }
+
+    private void StopJetSound(bool allowFadeout)
+    {
+        exosuit.jumpJetsSound.AllowFadeout = allowFadeout;
+        exosuit.jumpJetsSound.Stop();
+    }
+#else
+    private string GetJetSoundPath() => exosuit.loopingJetSound.asset.path;
+
+    private EventInstance GetJetSoundInstance() => exosuit.loopingJetSound.playing ? exosuit.loopingJetSound.evt : exosuit.loopingJetSound.evtStop;
+
+    private void PlayJetSound() => exosuit.loopingJetSound.Play();
+
+    private void StopJetSound(bool allowFadeout)
+    {
+        if (allowFadeout)
+        {
+            exosuit.loopingJetSound.Stop(STOP_MODE.ALLOWFADEOUT);
+        }
+        else
+        {
+            exosuit.loopingJetSound.Stop();
+        }
+    }
+#endif
 
     private void UpdateDrillArmSoundVolume(IExosuitArm arm, float distanceToPlayer)
     {
@@ -180,7 +226,7 @@ public class ExosuitMovementReplicator : VehicleMovementReplicator
     public override void Exit()
     {
         exosuit.SetIKEnabled(false);
-        exosuit.loopingJetSound.Stop(STOP_MODE.ALLOWFADEOUT);
+        StopJetSound(true);
         exosuit.fxcontrol.Stop(0);
 
         drivingPlayer = null;

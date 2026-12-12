@@ -19,5 +19,11 @@ public static class KeyValueStoreExtensions
         public void SetBigPictureMode(bool value) => self.SetValue("UseBigPictureMode", value);
         public bool GetIsDiscordEnabled(bool defaultValue = false) => self.GetValue(DiscordConstants.ENABLE_CONFIG_KEY, defaultValue);
         public void SetIsDiscordEnabled(bool value) => self.SetValue(DiscordConstants.ENABLE_CONFIG_KEY, value);
+        /// <summary>
+        ///     Game the user last picked in the launcher. Defaults to Subnautica.
+        /// </summary>
+        public GameInfo GetSelectedGame() => GameInfo.FromName(self.GetValue<string>("SelectedGame")) ?? GameInfo.Subnautica;
+        public bool HasSelectedGame() => GameInfo.FromName(self.GetValue<string>("SelectedGame")) != null;
+        public void SetSelectedGame(GameInfo game) => self.SetValue("SelectedGame", game.Name);
     }
 }

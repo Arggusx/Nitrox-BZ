@@ -72,6 +72,11 @@ public class AbsoluteEntityCell
         return blocksPerBatch / GetCellsPerBlock(level);
     }
 
+    /// <summary>
+    ///     Value of LargeWorldEntity.CellLevel.Batch.
+    /// </summary>
+    public const int BATCH_LEVEL = 10;
+
     public static int GetCellsPerBlock(int level)
     {
         switch (level)
@@ -82,6 +87,10 @@ public class AbsoluteEntityCell
             case 2:
             case 3:
                 return 5;
+            // LargeWorldEntity.CellLevel.Batch: the game attaches these entities to their batch's root rather than to a cell (CellManager.RegisterBatchEntity).
+            // Below Zero has prefabs at this level, they're tracked as being in a single cell covering the whole batch.
+            case BATCH_LEVEL:
+                return 1;
             default:
                 throw new Exception($"Given level '{level}' does not have any defined cells.");
         }

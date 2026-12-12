@@ -82,7 +82,35 @@ public class GlobalRootEntitySpawner : SyncEntitySpawner<GlobalRootEntity>
         {
             pipeSurfaceFloater.deployed = true;
         }
+#if BELOWZERO
+
+        // The drop pod is created by the server once it has landed (see LifepodDropManager), it must not replay its drop
+        if (gameObject.TryGetComponent(out LifepodDrop lifepodDrop))
+        {
+            SetupLandedLifepodDrop(lifepodDrop);
+        }
+#endif
     }
+
+#if BELOWZERO
+    /// <summary>
+    ///     Puts the pod in the state LifepodDrop.InitDrop and LifepodDrop.OnSettled leave it in, then LifepodDrop.Start sets its ping and extends its legs.
+    /// </summary>
+    private static void SetupLandedLifepodDrop(LifepodDrop lifepodDrop)
+    {
+        lifepodDrop.restartDrop = false;
+        lifepodDrop.dropComplete = true;
+        if (string.IsNullOrEmpty(lifepodDrop.dropStoryGoal))
+        {
+            lifepodDrop.dropStoryGoal = "SupplyDropForBase";
+        }
+        if (SupplyDropManager.main)
+        {
+            lifepodDrop.sourceData = SupplyDropManager.main.GetDropDataForStoryGoal(lifepodDrop.dropStoryGoal);
+        }
+        lifepodDrop.dropZone = new SupplyDropZone(lifepodDrop.transform.position);
+    }
+#endif
 
     public static void SetupObjectInWaterPark(GameObject gameObject, LargeWorldEntity largeWorldEntity, WaterPark waterPark)
     {

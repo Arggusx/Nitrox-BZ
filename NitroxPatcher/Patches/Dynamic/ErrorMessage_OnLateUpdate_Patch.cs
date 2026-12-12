@@ -11,7 +11,11 @@ namespace NitroxPatcher.Patches.Dynamic;
 /// </summary>
 public sealed class ErrorMessage_OnLateUpdate_Patch : NitroxPatch, IDynamicPatch
 {
+#if BELOWZERO
+    private static readonly MethodInfo TARGET_METHOD_ON_LATE_UPDATE = Reflect.Method((ErrorMessage t) => t.OnUpdate());
+#else
     private static readonly MethodInfo TARGET_METHOD_ON_LATE_UPDATE = Reflect.Method((ErrorMessage t) => t.OnLateUpdate());
+#endif
     private static readonly MethodInfo TARGET_METHOD_ADD_MESSAGE = Reflect.Method((ErrorMessage t) => t._AddMessage(default));
     private static readonly MethodInfo TARGET_OPERAND_TIME = Reflect.Property(() => PDA.time).GetMethod;
     private static readonly MethodInfo TARGET_OPERAND_DELTA_TIME = Reflect.Property(() => PDA.deltaTime).GetMethod;

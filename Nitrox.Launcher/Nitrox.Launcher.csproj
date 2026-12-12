@@ -59,7 +59,8 @@
     </ItemGroup>
 
     <!-- Project references not to be code-linked with app, but are used by app as content files. See https://github.com/dotnet/msbuild/issues/4795#issuecomment-1443879474  -->
-    <ItemGroup>
+    <!-- Subnautica's mod and server are only built when Subnautica is the game target, i.e. installed (see GameTarget in Directory.Build.props). -->
+    <ItemGroup Condition="'$(GameTarget)' != 'BelowZero'">
         <ProjectReference Include="..\Nitrox.Server.Subnautica\Nitrox.Server.Subnautica.csproj" >
             <IsWeakReference>true</IsWeakReference>
         </ProjectReference>
@@ -73,9 +74,33 @@
         </ProjectReference>
     </ItemGroup>
 
+    <!--
+        Subnautica: Below Zero (experimental). The in-game Nitrox assemblies and the server are compiled against the game code, so Below Zero gets
+        its own builds (see GameTarget in Directory.Build.props): the mod in lib\BelowZero\net472 and the server in BelowZero\.
+        They are skipped with a warning when Below Zero isn't installed. Disable with -p:BuildBelowZero=false.
+    -->
+    <Target Name="_NitroxBuildBelowZero" AfterTargets="Build" Condition="'$(BuildBelowZero)' != 'false' and '$(BuildingInsideVisualStudio)' != 'true'">
+        <PropertyGroup>
+            <!-- Restore without TargetFramework: shared projects (Nitrox.Model...) must get every framework in their Below Zero obj folder. -->
+            <_BelowZeroRestoreProperties>GameTarget=BelowZero;Configuration=$(Configuration)</_BelowZeroRestoreProperties>
+            <_BelowZeroProperties>GameTarget=BelowZero;TargetFramework=net472;Configuration=$(Configuration);OutDir=$(MSBuildProjectDirectory)\$(OutputPath)\lib\BelowZero\net472\</_BelowZeroProperties>
+            <_BelowZeroServerProperties>GameTarget=BelowZero;Configuration=$(Configuration);OutDir=$(MSBuildProjectDirectory)\$(OutputPath)\BelowZero\</_BelowZeroServerProperties>
+        </PropertyGroup>
+        <Message Importance="High" Text="Building Nitrox for Subnautica: Below Zero (experimental)" />
+        <!-- Restore in its own evaluation: Below Zero builds use their own obj folder. -->
+        <MSBuild Projects="..\NitroxPatcher\NitroxPatcher.csproj;..\Nitrox.Server.Subnautica\Nitrox.Server.Subnautica.csproj" Targets="Restore" Properties="$(_BelowZeroRestoreProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" ContinueOnError="WarnAndContinue" />
+        <MSBuild Projects="..\NitroxPatcher\NitroxPatcher.csproj" Targets="Build" Properties="$(_BelowZeroProperties)" ContinueOnError="WarnAndContinue" />
+        <Copy SourceFiles="@(_BelowZeroAssetDlls)" DestinationFolder="$(MSBuildProjectDirectory)\$(OutputPath)\lib\BelowZero\net472\" SkipUnchangedFiles="True" ContinueOnError="WarnAndContinue" />
+        <Message Importance="High" Text="Building the Nitrox server for Subnautica: Below Zero (experimental)" />
+        <MSBuild Projects="..\Nitrox.Server.Subnautica\Nitrox.Server.Subnautica.csproj" Targets="Build" Properties="$(_BelowZeroServerProperties)" ContinueOnError="WarnAndContinue" />
+    </Target>
+    <ItemGroup>
+        <_BelowZeroAssetDlls Include="..\Nitrox.Assets.Subnautica\*.dll" />
+    </ItemGroup>
+
     <!-- ProjectReference with Properties/AdditionalProperties aren't given to referenced project inside Visual Studio, so we need to copy it by hand.. -->
     <!-- See: https://github.com/dotnet/msbuild/issues/5599 -->
-    <Target Name="_NitroxFixBuildInsideVisualStudio" AfterTargets="$(_NitroxMoveDependenciesToLibTaskName)" Condition="'$(BuildingInsideVisualStudio)' == 'true'">
+    <Target Name="_NitroxFixBuildInsideVisualStudio" AfterTargets="$(_NitroxMoveDependenciesToLibTaskName)" Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(GameTarget)' != 'BelowZero'">
 
         <Message Importance="High"
                  Text="Running _FixBuildInsideVisualStudio on $(MSBuildProjectName)" />
@@ -98,7 +123,7 @@
 
     <!-- These dependencies are forced as DLL files, instead of implicit dependency (as Microsoft.AspNetCore.App.Ref). -->
     <!-- TODO: Fix why ONLY (and not on all build environments that) the MS DLL dependencies for "child project" aren't transitively copied over to launcher project. -->
-    <Target Name="_NitroxFixMissingMicrosoftExtensionsDlls" AfterTargets="$(_NitroxMoveDependenciesToLibTaskName)">
+    <Target Name="_NitroxFixMissingMicrosoftExtensionsDlls" AfterTargets="$(_NitroxMoveDependenciesToLibTaskName)" Condition="'$(GameTarget)' != 'BelowZero'">
         <ItemGroup Condition="'$(Configuration)' == 'Debug'">
             <_FilesToCopy Include="$(MSBuildProjectDirectory)\..\Nitrox.Server.Subnautica\bin\$(Configuration)\$(TargetFramework)\lib\Microsoft.Extensions.*.dll" />
         </ItemGroup>

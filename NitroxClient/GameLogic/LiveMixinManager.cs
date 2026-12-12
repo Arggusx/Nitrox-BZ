@@ -64,9 +64,7 @@ public class LiveMixinManager
 
         if (vehicleDockingBay && dealerVehicle)
         {
-            if (vehicleDockingBay.GetDockedVehicle() == dealerVehicle ||
-                vehicleDockingBay.interpolatingVehicle == dealerVehicle ||
-                vehicleDockingBay.nearbyVehicle == dealerVehicle)
+            if (vehicleDockingBay.IsHandlingVehicle(dealerVehicle))
             {
                 Log.Debug($"Dealer {dealer} is vehicle and currently docked or nearby {receiver}, do not harm it!");
                 return false;

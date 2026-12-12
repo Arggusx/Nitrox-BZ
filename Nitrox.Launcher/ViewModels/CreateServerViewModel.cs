@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.IO;
 using System.Threading.Tasks;
@@ -27,11 +28,19 @@ public partial class CreateServerViewModel : ModalViewModelBase
     [ObservableProperty]
     public partial SubnauticaGameMode SelectedGameMode { get; set; } = SubnauticaGameMode.SURVIVAL;
 
+    /// <summary>
+    ///     Game the new world is for. Defaults to the game selected on the play screen.
+    /// </summary>
+    [ObservableProperty]
+    public partial GameInfo SelectedGame { get; set; } = NitroxUser.CurrentGame;
+
+    public IReadOnlyList<GameInfo> Games => GameInfo.All;
+
     private string SavesFolderDir => keyValueStore.GetSavesPath();
 
     public CreateServerViewModel()
     {
-        
+
     }
 
     public CreateServerViewModel(IKeyValueStore keyValueStore)
@@ -39,16 +48,17 @@ public partial class CreateServerViewModel : ModalViewModelBase
         this.keyValueStore = keyValueStore;
     }
 
-    public async Task CreateEmptySave(string saveName, SubnauticaGameMode saveGameMode)
+    public async Task CreateEmptySave(string saveName, SubnauticaGameMode saveGameMode, GameInfo game)
     {
         string saveDir = Path.Combine(SavesFolderDir, saveName);
-        await ServerEntry.CreateNew(saveDir, saveGameMode);
+        await ServerEntry.CreateNew(saveDir, saveGameMode, game);
     }
 
     [RelayCommand(CanExecute = nameof(CanCreate))]
     private async Task CreateAsync()
     {
-        await Task.Run(async () => await CreateEmptySave(Name, SelectedGameMode));
+        GameInfo game = SelectedGame ?? GameInfo.Subnautica;
+        await Task.Run(async () => await CreateEmptySave(Name, SelectedGameMode, game));
         Close(ButtonOptions.Ok);
     }
 

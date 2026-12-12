@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Below Zero has no game mode console commands, its game modes are presets
 using System;
 using System.Reflection;
 using HarmonyLib;
@@ -34,3 +35,5 @@ public sealed class GameModeConsoleCommands_OnConsoleCommand_Patch : NitroxPatch
         PatchPrefix(harmony, TARGET_METHOD_HARDCORE, ((Func<bool>)PrefixHardcore).Method);
     }
 }
+
+#endif

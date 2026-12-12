@@ -1,3 +1,4 @@
+#if SUBNAUTICA // EscapePod does not exist in Below Zero (it uses a drop pod)
 using System.Collections;
 using Nitrox.Model.DataStructures;
 using NitroxClient.Communication;
@@ -114,3 +115,5 @@ public class EscapePodEntitySpawner : SyncEntitySpawner<EscapePodEntity>
         }
     }
 }
+
+#endif

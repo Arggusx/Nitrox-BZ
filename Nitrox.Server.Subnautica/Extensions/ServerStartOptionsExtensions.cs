@@ -8,6 +8,11 @@ internal static class ServerStartOptionsExtensions
 {
     private static string? subnauticaResourceAssetsPath;
 
+    /// <summary>
+    ///     Game the hosted world belongs to.
+    /// </summary>
+    public static GameInfo GetGame(this ServerStartOptions startOptions) => GameInfo.FromName(startOptions.GameName) ?? GameInfo.Subnautica;
+
     public static string GetSubnauticaResourcesPath(this ServerStartOptions startOptions)
     {
         if (subnauticaResourceAssetsPath != null)
@@ -21,20 +26,20 @@ internal static class ServerStartOptionsExtensions
         {
             if (string.IsNullOrEmpty(startOptions.GamePath))
             {
-                throw new DirectoryNotFoundException($"Could not locate {GameInfo.Subnautica.FullName} installation directory.");
+                throw new DirectoryNotFoundException($"Could not locate {startOptions.GetGame().FullName} installation directory.");
             }
 
-            if (File.Exists(Path.Combine(startOptions.GamePath, GameInfo.Subnautica.DataFolder, "resources.assets")))
+            if (File.Exists(Path.Combine(startOptions.GamePath, startOptions.GetGame().DataFolder, "resources.assets")))
             {
-                return Path.Combine(startOptions.GamePath, GameInfo.Subnautica.DataFolder);
+                return Path.Combine(startOptions.GamePath, startOptions.GetGame().DataFolder);
             }
             if (File.Exists(Path.Combine("..", "resources.assets"))) //  SubServer => Subnautica/Subnautica_Data/SubServer
             {
                 return Path.GetFullPath(Path.Combine(".."));
             }
-            if (File.Exists(Path.Combine("..", GameInfo.Subnautica.DataFolder, "resources.assets"))) //  SubServer => Subnautica/SubServer
+            if (File.Exists(Path.Combine("..", startOptions.GetGame().DataFolder, "resources.assets"))) //  SubServer => Subnautica/SubServer
             {
-                return Path.GetFullPath(Path.Combine("..", GameInfo.Subnautica.DataFolder));
+                return Path.GetFullPath(Path.Combine("..", startOptions.GetGame().DataFolder));
             }
             if (File.Exists("resources.assets")) //  SubServer/* => Subnautica/Subnautica_Data/
             {
@@ -58,7 +63,10 @@ internal static class ServerStartOptionsExtensions
         return Path.Combine(startOptions.GetSubnauticaAaResourcePath(), standaloneFolderName);
     }
 
-    public static string GetSubnauticaBuild18Path(this ServerStartOptions startOptions) => Path.Combine(startOptions.GetSubnauticaResourcesPath(), "StreamingAssets", "SNUnmanagedData", "Build18");
+    /// <summary>
+    ///     Folder of the baked world (batch cells): "Build18" for Subnautica, "Expansion" for Below Zero.
+    /// </summary>
+    public static string GetSubnauticaBuild18Path(this ServerStartOptions startOptions) => Path.Combine(startOptions.GetSubnauticaResourcesPath(), "StreamingAssets", "SNUnmanagedData", startOptions.GetGame().WorldDataFolder);
 
     public static string GetServerConfigFilePath(this ServerStartOptions options) => Path.Combine(options.GetServerSavePath(), typeof(SubnauticaServerOptions).GetCustomAttribute<SerializableFileNameAttribute>()?.FileName ?? throw new InvalidOperationException());
 
@@ -66,7 +74,11 @@ internal static class ServerStartOptionsExtensions
 
     public static string GetServerSaveBackupsPath(this ServerStartOptions options) => Path.Combine(options.GetServerSavePath(), "backups");
 
-    public static string GetServerCachePath(this ServerStartOptions options) => NitroxDirectory.CachePath;
+    /// <summary>
+    ///     Cache of data parsed from the game files. Below Zero gets its own folder so that the games don't read each other's cache.
+    /// </summary>
+    public static string GetServerCachePath(this ServerStartOptions options) =>
+        options.GetGame() == GameInfo.Subnautica ? NitroxDirectory.CachePath : Path.Combine(NitroxDirectory.CachePath, options.GetGame().Name);
 
     public static string GetServerLogsPath(this ServerStartOptions options) => NitroxDirectory.LogsPath;
 }

@@ -7,6 +7,7 @@ using NitroxClient.GameLogic.Spawning.Abstract;
 using NitroxClient.GameLogic.Spawning.Metadata;
 using NitroxClient.GameLogic.Spawning.WorldEntities;
 using NitroxClient.MonoBehaviours;
+using Nitrox.Model.Subnautica.DataStructures.GameLogic;
 using Nitrox.Model.Subnautica.DataStructures.GameLogic.Entities;
 using UnityEngine;
 
@@ -78,6 +79,13 @@ internal sealed class WorldEntitySpawner(EntityMetadataManager entityMetadataMan
 
     public bool TryFindAwakeParentCell(WorldEntity entity, out EntityCell parentCell)
     {
+        // Batch level entities have no cell in the game (they're attached to their batch's root), BatchCells.Get would log an exception
+        if (entity.Level == AbsoluteEntityCell.BATCH_LEVEL)
+        {
+            parentCell = null;
+            return false;
+        }
+
         Int3 batchId = entity.AbsoluteEntityCell.BatchId.ToUnity();
         Int3 cellId = entity.AbsoluteEntityCell.CellId.ToUnity();
 

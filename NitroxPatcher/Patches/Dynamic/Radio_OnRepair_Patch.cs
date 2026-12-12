@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Below Zero has no escape pod
 using System.Reflection;
 using NitroxClient.GameLogic;
 using NitroxClient.GameLogic.Spawning.Metadata;
@@ -20,3 +21,5 @@ public sealed partial class Radio_OnRepair_Patch : NitroxPatch, IDynamicPatch
         }
     }
 }
+
+#endif

@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Subnautica story feature (Aurora, Kharaa infection, intro in the escape pod)
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -251,3 +252,5 @@ public sealed partial class uGUI_SceneIntro_IntroSequence_Patch : NitroxPatch, I
     [MemberNotNullWhen(true, nameof(partner))]
     private static bool IsPartnerValid() => partner != null && Resolve<PlayerManager>().Find(partner.SessionId).HasValue;
 }
+
+#endif

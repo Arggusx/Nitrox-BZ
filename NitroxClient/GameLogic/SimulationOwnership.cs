@@ -183,6 +183,13 @@ namespace NitroxClient.GameLogic
             {
                 return true;
             }
+#if BELOWZERO
+            // SeaTruck segments (cab and modules) and the Snowfox aren't a Vehicle in Below Zero
+            if (gameObject.GetComponent<SeaTruckSegment>() || gameObject.GetComponent<Hoverbike>())
+            {
+                return true;
+            }
+#endif
 
             return false;
         }

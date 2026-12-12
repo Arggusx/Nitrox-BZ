@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Unity Input System, Below Zero uses LegacyKeyBindingPoller
 using System;
 using System.Linq;
 using System.Reflection;
@@ -28,3 +29,5 @@ public partial class Enum_GetValues_Patch : NitroxPatch, IPersistentPatch
         __result = result;
     }
 }
+
+#endif

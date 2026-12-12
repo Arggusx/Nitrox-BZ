@@ -4,6 +4,9 @@ using Nitrox.Server.Subnautica.Models.GameLogic;
 
 namespace Nitrox.Server.Subnautica.Models.Serialization.World;
 
+// Below Zero has a global GameData type which would otherwise win the name lookup
+using GameData = Nitrox.Server.Subnautica.Models.GameLogic.GameData;
+
 internal class WorldData
 {
     public List<NitroxInt3>? ParsedBatchCells { get; set; } = [];

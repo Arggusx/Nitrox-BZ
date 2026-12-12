@@ -48,7 +48,15 @@ public class LocalPlayer : ILocalNitroxPlayer
         this.packetSender = packetSender;
         this.throttledPacketSender = throttledPacketSender;
         body = new Lazy<GameObject>(() => Player.main.RequireGameObject("body"));
+#if BELOWZERO
+        playerModel = new Lazy<GameObject>(() =>
+        {
+            ArmsController arms = Body.GetComponentInChildren<ArmsController>(true);
+            return arms ? arms.gameObject : Body.RequireGameObject("player_view");
+        });
+#else
         playerModel = new Lazy<GameObject>(() => Body.RequireGameObject("player_view"));
+#endif
         bodyPrototype = new Lazy<GameObject>(CreateBodyPrototype);
         Permissions = Perms.PLAYER;
         IntroCinematicMode = IntroCinematicMode.NONE;
@@ -148,20 +156,83 @@ public class LocalPlayer : ILocalNitroxPlayer
     {
         GameObject prototype = Body;
 
+#if BELOWZERO
+        // Keep the local player's first-person head hidden (staticHead = ShadowsOnly, riggedHead = inactive)
+        // and only enable the staticHead mesh on the remote player prototype clone.
+        Player player = prototype.GetComponentInParent<Player>();
+        if (player)
+        {
+            player.SetHeadVisible(false, true);
+        }
+        GameObject clone = Object.Instantiate(prototype, Multiplayer.Main.transform, false);
+        if (player && player.staticHead)
+        {
+            foreach (SkinnedMeshRenderer smr in clone.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (smr.name == player.staticHead.name)
+                {
+                    smr.gameObject.SetActive(true);
+                    smr.shadowCastingMode = ShadowCastingMode.On;
+                }
+            }
+        }
+        if (player && player.riggedHead)
+        {
+            foreach (Transform tf in clone.GetComponentsInChildren<Transform>(true))
+            {
+                if (tf.name == player.riggedHead.name)
+                {
+                    tf.gameObject.SetActive(false);
+                }
+            }
+        }
+#else
         // Cheap fix for showing head, much easier since male_geo contains many different heads
         prototype.GetComponentInParent<Player>().head.shadowCastingMode = ShadowCastingMode.On;
         GameObject clone = Object.Instantiate(prototype, Multiplayer.Main.transform, false);
         prototype.GetComponentInParent<Player>().head.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+#endif
 
         clone.SetActive(false);
         clone.name = "RemotePlayerPrototype";
 
         // Removing items that are held in hand
-        foreach (Transform child in clone.transform.Find($"player_view/{PlayerEquipmentConstants.ITEM_ATTACH_POINT_GAME_OBJECT_NAME}"))
+        if (clone.transform.Find($"player_view/{PlayerEquipmentConstants.ITEM_ATTACH_POINT_GAME_OBJECT_NAME}") is Transform attachPoint)
         {
-            if (!child.gameObject.name.Contains("attach1_"))
+            foreach (Transform child in attachPoint)
             {
-                Object.DestroyImmediate(child.gameObject);
+                if (!child.gameObject.name.Contains("attach1_"))
+                {
+                    Object.DestroyImmediate(child.gameObject);
+                }
+            }
+        }
+
+        // Below Zero's hand isn't under "player_view", so held items (e.g. the knife's first-person model) are also looked up by component.
+        // Otherwise every remote player would hold a copy of what the local player held when this prototype was made
+        foreach (Pickupable heldItem in clone.GetComponentsInChildren<Pickupable>(true))
+        {
+            if (!heldItem)
+            {
+                continue;
+            }
+            // The copy took over the item's id when it was created: destroying it must not unregister the id
+            foreach (UniqueIdentifier identifier in heldItem.GetComponentsInChildren<UniqueIdentifier>(true))
+            {
+                identifier.id = null;
+            }
+            Object.DestroyImmediate(heldItem.gameObject);
+        }
+
+        // Gives the ids back to the local player's own items
+        foreach (Pickupable heldItem in prototype.GetComponentsInChildren<Pickupable>(true))
+        {
+            foreach (UniqueIdentifier identifier in heldItem.GetComponentsInChildren<UniqueIdentifier>(true))
+            {
+                if (!string.IsNullOrEmpty(identifier.id))
+                {
+                    UniqueIdentifier.identifiers[identifier.id] = identifier;
+                }
             }
         }
 

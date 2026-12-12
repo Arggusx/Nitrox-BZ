@@ -19,6 +19,9 @@ using Nitrox.Server.Subnautica.Services.Core;
 
 namespace Nitrox.Server.Subnautica.Models.Serialization.World;
 
+// Below Zero has a global GameData type which would otherwise win the name lookup
+using GameData = Nitrox.Server.Subnautica.Models.GameLogic.GameData;
+
 internal class WorldService : IHostedService
 {
     private readonly BatchEntitySpawner batchEntitySpawner;
@@ -315,6 +318,46 @@ internal class WorldService : IHostedService
         }
     }
 
+#if BELOWZERO
+    /// <summary>
+    ///     Below Zero has no escape pod (the player arrives with a drop pod, see LifepodDropManager) but worlds made by older versions of Nitrox
+    ///     can hold some, and clients have no spawner for them.
+    /// </summary>
+    private HashSet<NitroxId> RemoveEscapePods()
+    {
+        HashSet<NitroxId> escapePodIds = entityRegistry.GetEntities<EscapePodEntity>().Select(escapePod => escapePod.Id).ToHashSet();
+        foreach (NitroxId escapePodId in escapePodIds)
+        {
+            entityRegistry.RemoveEntity(escapePodId);
+        }
+        if (escapePodIds.Count > 0)
+        {
+            logger.ZLogWarning($"Removed {escapePodIds.Count} escape pod(s) from the world, Below Zero has none");
+        }
+        return escapePodIds;
+    }
+
+    /// <summary>
+    ///     Thrown snowballs destroy themselves on impact but older versions of Nitrox saved them as world entities, which hang in the air
+    ///     where they were thrown. They are no longer saved (see Items.Dropped on the client).
+    /// </summary>
+    private void RemoveThrownSnowBalls()
+    {
+        List<NitroxId> snowBallIds = entityRegistry.GetEntities<WorldEntity>()
+                                                   .Where(entity => entity.TechType?.Name == "SnowBall")
+                                                   .Select(entity => entity.Id)
+                                                   .ToList();
+        foreach (NitroxId snowBallId in snowBallIds)
+        {
+            entityRegistry.RemoveEntity(snowBallId);
+        }
+        if (snowBallIds.Count > 0)
+        {
+            logger.ZLogInformation($"Removed {snowBallIds.Count} thrown snowball(s) left in the world");
+        }
+    }
+#endif
+
     // TODO: This method should be removed. Each service should load its own data instead of centralizing it here.
     private async Task LoadPersistedWorldIntoServicesAsync(PersistedWorldData pWorldData)
     {
@@ -329,7 +372,12 @@ internal class WorldService : IHostedService
             // Entities
             entityRegistry.AddEntities(pWorldData.EntityData.Entities);
             entityRegistry.AddEntitiesIgnoringDuplicate(pWorldData.GlobalRootData.Entities.OfType<Entity>().ToList());
+#if BELOWZERO
+            HashSet<NitroxId> removedEscapePodIds = RemoveEscapePods();
+            RemoveThrownSnowBalls();
+#else
             await escapePodManager.AddKnownPodsAsync(entityRegistry.GetEntities<EscapePodEntity>());
+#endif
 
             // TODO: hacky code - see WorldEntityManager for more information.
             List<WorldEntity> worldEntities = entityRegistry.GetEntities<WorldEntity>();
@@ -340,6 +388,12 @@ internal class WorldService : IHostedService
 
             foreach (Player player in pWorldData.PlayerData.GetPlayers())
             {
+#if BELOWZERO
+                if (player.SubRootId.HasValue && removedEscapePodIds.Contains(player.SubRootId.Value))
+                {
+                    player.SubRootId = Optional.Empty;
+                }
+#endif
                 playerManager.AddSavedPlayer(player);
             }
             batchEntitySpawner.SerializableParsedBatches = pWorldData.WorldData.ParsedBatchCells;

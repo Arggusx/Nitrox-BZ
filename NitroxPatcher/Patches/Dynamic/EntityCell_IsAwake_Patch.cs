@@ -1,3 +1,4 @@
+#if SUBNAUTICA // TODO Below Zero: the world-settled check doesn't call EntityCell.IsAwake, an equivalent hook is needed
 using System.Reflection;
 using NitroxClient.GameLogic;
 
@@ -18,3 +19,5 @@ public sealed partial class EntityCell_IsAwake_Patch : NitroxPatch, IDynamicPatc
         }
     }
 }
+
+#endif

@@ -16,6 +16,9 @@ public sealed partial class SubnauticaServerOptions
 {
     public const string CONFIG_SECTION_PATH = "GameServer";
 
+    [PropertyDescription("Game this world is played in. Set when the world is created, changing it breaks the world. Possible values: Subnautica, SubnauticaZero")]
+    public string Game { get; set; } = GameInfo.Subnautica.Name;
+
     [Range(1, byte.MaxValue)]
     public byte MaxConnections { get; set; } = 100;
 

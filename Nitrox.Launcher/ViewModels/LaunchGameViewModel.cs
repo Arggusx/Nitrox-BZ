@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -18,9 +19,11 @@ using Nitrox.Model.Constants;
 using Nitrox.Model.Core;
 using Nitrox.Model.Helper;
 using Nitrox.Model.Logger;
+using Nitrox.Model.Platforms.Discovery;
 using Nitrox.Model.Platforms.Discovery.Models;
 using Nitrox.Model.Platforms.OS.Shared;
 using Nitrox.Model.Platforms.Store;
+using Nitrox.Model.Platforms.Store.Interfaces;
 
 namespace Nitrox.Launcher.ViewModels;
 
@@ -39,6 +42,28 @@ internal partial class LaunchGameViewModel(DialogService dialogService, ServerSe
     [ObservableProperty]
     public partial string? PlatformToolTip { get; set; }
 
+    /// <summary>
+    ///     Games the user can pick from to play multiplayer.
+    /// </summary>
+    public IReadOnlyList<GameInfo> Games => GameInfo.All;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBelowZeroSelected))]
+    [NotifyPropertyChangedFor(nameof(GameDescription))]
+    [NotifyPropertyChangedFor(nameof(MultiplayerToolTip))]
+    [NotifyPropertyChangedFor(nameof(SingleplayerToolTip))]
+    public partial GameInfo SelectedGame { get; set; } = NitroxUser.CurrentGame;
+
+    public bool IsBelowZeroSelected => SelectedGame == GameInfo.SubnauticaBelowZero;
+
+    public string GameDescription => IsBelowZeroSelected
+        ? "Dive into Subnautica: Below Zero together with your friends, powered by the Nitrox mod. Below Zero support is experimental: expect missing features and desyncs, and keep backups of your worlds."
+        : "Start your Subnautica adventure in multiplayer mode together with your friends, powered by the Nitrox mod: An open-source modification for the game Subnautica. The project is maintained by the community with regular support and updates from its contributors.";
+
+    public string MultiplayerToolTip => $"Launch {SelectedGame.FullName} with multiplayer enabled";
+
+    public string SingleplayerToolTip => $"Launch {SelectedGame.FullName}";
+
     public Bitmap[] GalleryImageSources { get; } =
     [
         AssetHelper.GetAssetFromStream("/Assets/Images/gallery/image-1.png", static stream => new Bitmap(stream)),
@@ -51,10 +76,10 @@ internal partial class LaunchGameViewModel(DialogService dialogService, ServerSe
 
     internal override async Task ViewContentLoadAsync(CancellationToken cancellationToken = default)
     {
+        SelectedGame = NitroxUser.CurrentGame;
         await Task.Run(() =>
         {
-            GamePlatform = NitroxUser.GamePlatform?.Platform ?? Platform.NONE;
-            PlatformToolTip = GamePlatform.GetAttribute<DescriptionAttribute>()?.Description ?? "";
+            RefreshGamePlatform();
             HandleInstantLaunchForDevelopment();
         }, cancellationToken);
     }
@@ -64,26 +89,50 @@ internal partial class LaunchGameViewModel(DialogService dialogService, ServerSe
         return Task.CompletedTask;
     }
 
-    [RelayCommand]
-    private async Task StartSingleplayerAsync()
+    partial void OnSelectedGameChanged(GameInfo value)
     {
-        if (GameInspect.WarnIfGameProcessExists(GameInfo.Subnautica) && !keyValueStore.GetIsMultipleGameInstancesAllowed())
+        if (value == null || value == NitroxUser.CurrentGame)
         {
             return;
         }
 
-        Log.Info("Launching Subnautica in singleplayer mode");
+        NitroxUser.CurrentGame = value;
+        keyValueStore.SetSelectedGame(value);
+        Log.Info($"Selected game changed to {value.FullName}");
+        Task.Run(() =>
+        {
+            GameInstallationFinder.FindGameCached(value);
+            RefreshGamePlatform();
+        }).ContinueWithHandleError(ex => LauncherNotifier.Error(ex.Message));
+    }
+
+    private void RefreshGamePlatform()
+    {
+        GamePlatform = NitroxUser.GamePlatform?.Platform ?? Platform.NONE;
+        PlatformToolTip = GamePlatform.GetAttribute<DescriptionAttribute>()?.Description ?? "";
+    }
+
+    [RelayCommand]
+    private async Task StartSingleplayerAsync()
+    {
+        GameInfo game = NitroxUser.CurrentGame;
+        if (GameInspect.WarnIfGameProcessExists(game) && !keyValueStore.GetIsMultipleGameInstancesAllowed())
+        {
+            return;
+        }
+
+        Log.Info($"Launching {game.FullName} in singleplayer mode");
         try
         {
             if (string.IsNullOrWhiteSpace(NitroxUser.GamePath) || !Directory.Exists(NitroxUser.GamePath))
             {
                 ChangeView(optionsViewModel);
-                LauncherNotifier.Warning("Location of Subnautica is unknown. Set the path to it in settings");
+                LauncherNotifier.Warning($"Location of {game.FullName} is unknown. Set the path to it in settings");
                 return;
             }
 
-            NitroxEntryPatch.Remove(NitroxUser.GamePath);
-            await StartSubnauticaAsync();
+            NitroxEntryPatch.Remove(NitroxUser.GamePath, game);
+            await StartGameAsync(game);
         }
         catch (Exception ex)
         {
@@ -93,12 +142,13 @@ internal partial class LaunchGameViewModel(DialogService dialogService, ServerSe
     }
 
     /// <summary>
-    ///     Prepares Subnautica to load Nitrox, then starts Subnautica.
+    ///     Prepares the selected game to load Nitrox, then starts it.
     /// </summary>
     [RelayCommand]
     private async Task StartMultiplayerAsync(string[]? args = null)
     {
-        Log.Info("Launching Subnautica in multiplayer mode");
+        GameInfo game = NitroxUser.CurrentGame;
+        Log.Info($"Launching {game.FullName} in multiplayer mode");
         try
         {
             bool setupResult = await Task.Run(async () =>
@@ -106,7 +156,7 @@ internal partial class LaunchGameViewModel(DialogService dialogService, ServerSe
                 if (string.IsNullOrWhiteSpace(NitroxUser.GamePath) || !Directory.Exists(NitroxUser.GamePath))
                 {
                     ChangeView(optionsViewModel);
-                    LauncherNotifier.Warning("Location of Subnautica is unknown. Set the path to it in settings");
+                    LauncherNotifier.Warning($"Location of {game.FullName} is unknown. Set the path to it in settings");
                     return false;
                 }
                 if (PirateDetection.HasTriggered)
@@ -114,28 +164,37 @@ internal partial class LaunchGameViewModel(DialogService dialogService, ServerSe
                     LauncherNotifier.Error("Aarrr! Nitrox has walked the plank :(");
                     return false;
                 }
-                if (GameInspect.WarnIfGameProcessExists(GameInfo.Subnautica) && !keyValueStore.GetIsMultipleGameInstancesAllowed())
+                if (GameInspect.WarnIfGameProcessExists(game) && !keyValueStore.GetIsMultipleGameInstancesAllowed())
                 {
                     return false;
                 }
-                if (await GameInspect.IsOutdatedGameAndNotify(NitroxUser.GamePath, dialogService))
+                if (await GameInspect.IsOutdatedGameAndNotify(NitroxUser.GamePath, game, dialogService))
                 {
                     return false;
                 }
 
-                // TODO: The launcher should override FileRead win32 API for the Subnautica process to give it the modified Assembly-CSharp from memory
+                // TODO: The launcher should override FileRead win32 API for the game process to give it the modified Assembly-CSharp from memory
                 try
                 {
                     const string PATCHER_DLL_NAME = "NitroxPatcher.dll";
 
-                    string patcherDllPath = Path.Combine(NitroxUser.ExecutableRootPath, "lib", "net472", PATCHER_DLL_NAME);
+                    // Each game has its own Nitrox build since the game code differs (see GameTarget in Directory.Build.props).
+                    string patcherDllPath = Path.Combine(NitroxUser.ExecutableRootPath, NitroxUser.GetGameLibraryRelativePath(game), PATCHER_DLL_NAME);
                     if (!File.Exists(patcherDllPath))
                     {
-                        LauncherNotifier.Error("Launcher files seems corrupted, please contact us");
+                        if (game.IsExperimental)
+                        {
+                            Log.Error($"Nitrox for {game.FullName} was not found at '{patcherDllPath}'");
+                            LauncherNotifier.Error($"This Nitrox build does not include {game.FullName} support. It is only built when the game is installed on the build machine.");
+                        }
+                        else
+                        {
+                            LauncherNotifier.Error("Launcher files seems corrupted, please contact us");
+                        }
                         return false;
                     }
 
-                    string patcherTargetPath = Path.Combine(NitroxUser.GamePath, GameInfo.Subnautica.DataFolder, "Managed", PATCHER_DLL_NAME);
+                    string patcherTargetPath = Path.Combine(NitroxUser.GamePath, game.DataFolder, "Managed", PATCHER_DLL_NAME);
                     File.Copy(patcherDllPath, patcherTargetPath, true);
                     CopyDebugSymbols(patcherDllPath, patcherTargetPath);
                 }
@@ -144,8 +203,8 @@ internal partial class LaunchGameViewModel(DialogService dialogService, ServerSe
                     Log.Error(ex, "Unable to move initialization dll to Managed folder. Still attempting to launch because it might exist from previous runs");
                 }
 
-                // Try inject Nitrox into Subnautica code.
-                await NitroxEntryPatch.Apply(NitroxUser.GamePath);
+                // Try inject Nitrox into the game code.
+                await NitroxEntryPatch.Apply(NitroxUser.GamePath, game);
 
                 if (QModHelper.IsQModInstalled(NitroxUser.GamePath))
                 {
@@ -162,7 +221,7 @@ internal partial class LaunchGameViewModel(DialogService dialogService, ServerSe
                 return;
             }
 
-            await StartSubnauticaAsync(args);
+            await StartGameAsync(game, args);
         }
         catch (Exception ex)
         {
@@ -206,7 +265,7 @@ internal partial class LaunchGameViewModel(DialogService dialogService, ServerSe
     }
 
     /// <summary>
-    ///     Launches the server and Subnautica immediately if instant launch is active.
+    ///     Launches the server and the selected game immediately if instant launch is active.
     /// </summary>
     [Conditional("DEBUG")]
     private void HandleInstantLaunchForDevelopment()
@@ -241,14 +300,13 @@ internal partial class LaunchGameViewModel(DialogService dialogService, ServerSe
         }).ContinueWithHandleError();
     }
 
-    private async Task StartSubnauticaAsync(string[]? args = null) => await StartGameAsync(GameInfo.Subnautica, args);
-
     private async Task StartGameAsync(GameInfo gameInfo, string[]? args = null)
     {
-        LauncherNotifier.Info("Starting game");
+        LauncherNotifier.Info($"Starting {gameInfo.FullName}");
 
         string gameExePathSuffix = RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? "MacOS" : string.Empty;
-        string gameExePath = Path.Combine(NitroxUser.GamePath, gameExePathSuffix, gameInfo.ExeName);
+        string gamePath = NitroxUser.GetGamePath(gameInfo);
+        string gameExePath = Path.Combine(gamePath, gameExePathSuffix, gameInfo.ExeName);
         if (!File.Exists(gameExePath))
         {
             throw new FileNotFoundException($"Unable to find {gameInfo.ExeName}");
@@ -262,7 +320,8 @@ internal partial class LaunchGameViewModel(DialogService dialogService, ServerSe
             launchArguments = $"{launchArguments} {DiscordConstants.ENABLE_ARG}";
         }
 
-        ProcessEx game = NitroxUser.GamePlatform switch
+        IGamePlatform? gamePlatform = NitroxUser.GetGamePlatform(gameInfo);
+        ProcessEx game = gamePlatform switch
         {
             // TODO: Pass ILogger instead of "onWarning" Action<string>.
             Steam => await Steam.StartGameAsync(gameExePath, launchArguments, gameInfo.SteamAppId, ShouldSkipSteam(launchArguments), keyValueStore.GetUseBigPictureMode(), message =>
@@ -279,7 +338,7 @@ internal partial class LaunchGameViewModel(DialogService dialogService, ServerSe
 
         if (game is null)
         {
-            throw new Exception($"Game failed to start through {NitroxUser.GamePlatform?.Name ?? "Standalone"}");
+            throw new Exception($"{gameInfo.FullName} failed to start through {gamePlatform?.Name ?? "Standalone"}");
         }
     }
 

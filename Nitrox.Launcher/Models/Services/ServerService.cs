@@ -17,6 +17,7 @@ using Nitrox.Model.Core;
 using Nitrox.Model.DataStructures.GameLogic;
 using Nitrox.Model.Helper;
 using Nitrox.Model.Logger;
+using Nitrox.Model.Platforms.Discovery;
 
 namespace Nitrox.Launcher.Models.Services;
 
@@ -97,7 +98,18 @@ internal sealed class ServerService : IMessageReceiver, INotifyPropertyChanged
         {
             return false;
         }
-        if (await GameInspect.IsOutdatedGameAndNotify(NitroxUser.GamePath, dialogService))
+        // The server reads the files of the game the world belongs to.
+        string gamePath = NitroxUser.GetGamePath(server.Game);
+        if (string.IsNullOrWhiteSpace(gamePath) && GameInstallationFinder.FindGameCached(server.Game) is { IsOk: true } found)
+        {
+            gamePath = found.Path;
+        }
+        if (string.IsNullOrWhiteSpace(gamePath))
+        {
+            LauncherNotifier.Error($"Location of {server.Game.FullName} is unknown. Select {server.Game.FullName} on the play screen and set its path in the options");
+            return false;
+        }
+        if (await GameInspect.IsOutdatedGameAndNotify(gamePath, server.Game, dialogService))
         {
             return false;
         }
@@ -307,6 +319,6 @@ internal sealed class ServerService : IMessageReceiver, INotifyPropertyChanged
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(saveName);
         string serverPath = Path.Combine(keyValueStore.GetSavesPath(), saveName);
-        return (await GetServersAsync()).FirstOrDefault(s => s.Name == saveName) ?? await ServerEntry.FromDirectoryAsync(serverPath) ?? await ServerEntry.CreateNew(serverPath, SubnauticaGameMode.SURVIVAL);
+        return (await GetServersAsync()).FirstOrDefault(s => s.Name == saveName) ?? await ServerEntry.FromDirectoryAsync(serverPath) ?? await ServerEntry.CreateNew(serverPath, SubnauticaGameMode.SURVIVAL, NitroxUser.CurrentGame);
     }
 }

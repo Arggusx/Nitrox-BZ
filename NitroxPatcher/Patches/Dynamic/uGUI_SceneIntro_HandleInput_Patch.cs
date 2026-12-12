@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Subnautica story feature (Aurora, Kharaa infection, intro in the escape pod)
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -69,3 +70,5 @@ public sealed partial class uGUI_SceneIntro_HandleInput_Patch : NitroxPatch, IDy
         }
     }
 }
+
+#endif

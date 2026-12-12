@@ -119,8 +119,10 @@ internal sealed class PlaceholderGroupWorldEntitySpawner : IWorldEntitySpawner
             }
         }
 
+#if SUBNAUTICA // This event only exists in Subnautica
         // Handle setting isKinematic on Floating Stones
         prefabPlaceholderGroup.OnPrefabGroupSpawned?.Invoke();
+#endif
 
         result.Set(prefabPlaceholderGroupGameObject);
     }

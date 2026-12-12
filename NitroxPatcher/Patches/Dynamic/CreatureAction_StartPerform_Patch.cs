@@ -9,7 +9,11 @@ namespace NitroxPatcher.Patches.Dynamic;
 /// </summary>
 public sealed partial class CreatureAction_StartPerform_Patch : NitroxPatch, IDynamicPatch
 {
+#if BELOWZERO
+    public static readonly MethodInfo TARGET_METHOD = Reflect.Method((CreatureAction t) => t.StartPerform(default));
+#else
     public static readonly MethodInfo TARGET_METHOD = Reflect.Method((CreatureAction t) => t.StartPerform(default, default));
+#endif
 
     public static bool Prefix(CreatureAction __instance)
     {

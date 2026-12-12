@@ -23,12 +23,41 @@
 
             <Panel Height="535" Margin="-20,0">
                 <Image Source="{Binding Converter={converters:BitmapAssetValueConverter}, ConverterParameter=/Assets/Images/banners/home.png}" Stretch="UniformToFill" />
-                <Image
-                    Height="48"
+                <StackPanel
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
-                    Source="{Binding Converter={converters:BitmapAssetValueConverter}, ConverterParameter=/Assets/Images/subnautica-name.png}"
-                    Stretch="Uniform" />
+                    Spacing="10">
+                    <Image
+                        Height="48"
+                        HorizontalAlignment="Center"
+                        Source="{Binding Converter={converters:BitmapAssetValueConverter}, ConverterParameter=/Assets/Images/subnautica-name.png}"
+                        Stretch="Uniform" />
+                    <!--  Below Zero has no dedicated artwork yet: show its name under the Subnautica logo  -->
+                    <StackPanel
+                        HorizontalAlignment="Center"
+                        IsVisible="{Binding IsBelowZeroSelected}"
+                        Orientation="Horizontal"
+                        Spacing="10">
+                        <TextBlock
+                            FontSize="26"
+                            FontWeight="Bold"
+                            Foreground="White"
+                            LetterSpacing="6"
+                            Text="BELOW ZERO"
+                            VerticalAlignment="Center" />
+                        <Border
+                            Background="#CC000000"
+                            CornerRadius="6"
+                            Padding="8,3"
+                            VerticalAlignment="Center">
+                            <TextBlock
+                                FontSize="11"
+                                FontWeight="Bold"
+                                Foreground="White"
+                                Text="EXPERIMENTAL" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
             </Panel>
 
             <Grid ColumnDefinitions="*,*">
@@ -36,9 +65,10 @@
                     Grid.Column="0"
                     Margin="0,0,20,0"
                     FontSize="14"
-                    Text="Start your Subnautica adventure in multiplayer mode together with your friends, powered by the Nitrox mod: An open-source modification for the game Subnautica. The project is maintained by the community with regular support and updates from its contributors." />
+                    Text="{Binding GameDescription}"
+                    TextWrapping="Wrap" />
                 <!--  Play buttons - Negative offset to add some overlap with the background image  -->
-                <StackPanel Grid.Column="1" Margin="0,-110,0,0">
+                <StackPanel Grid.Column="1" Margin="0,-170,0,0">
                     <Border ClipToBounds="True" CornerRadius="10">
                         <controls:BlurControl BlurStrength="7">
                             <Border Background="{DynamicResource BrandPanelBackground}" Opacity=".90">
@@ -68,11 +98,30 @@
                                             Source="{Binding GamePlatform, Converter={converters:PlatformToIconConverter}}"
                                             ToolTip.Tip="{Binding PlatformToolTip}" />
                                     </Grid>
+                                    <controls:RadioButtonGroup
+                                        Classes="radioGroup"
+                                        ItemsSource="{Binding Games}"
+                                        Background="Transparent"
+                                        Margin="0,0,0,6"
+                                        SelectedItem="{Binding SelectedGame, Mode=TwoWay}"
+                                        ToolTip.Tip="Game to play with Nitrox">
+                                        <controls:RadioButtonGroup.Styles>
+                                            <Style Selector="Button#ItemContainer">
+                                                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                            </Style>
+                                        </controls:RadioButtonGroup.Styles>
+                                        <controls:RadioButtonGroup.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="2" ColumnSpacing="8" />
+                                            </ItemsPanelTemplate>
+                                        </controls:RadioButtonGroup.ItemsPanel>
+                                    </controls:RadioButtonGroup>
                                     <Button
                                         HorizontalAlignment="Stretch"
                                         Classes="big primary"
                                         Command="{Binding StartMultiplayerCommand}"
-                                        ToolTip.Tip="Launch Subnautica with multiplayer enabled">
+                                        ToolTip.Tip="{Binding MultiplayerToolTip}">
                                         <Interaction.Behaviors>
                                             <behaviors:FocusOnViewShowBehavior />
                                         </Interaction.Behaviors>
@@ -86,7 +135,7 @@
                                         HorizontalAlignment="Stretch"
                                         Classes="big"
                                         Command="{Binding StartSingleplayerCommand}"
-                                        ToolTip.Tip="Launch Subnautica">
+                                        ToolTip.Tip="{Binding SingleplayerToolTip}">
                                         <TextBlock
                                             Margin="0,-4,0,0"
                                             Padding="0,4,0,0"

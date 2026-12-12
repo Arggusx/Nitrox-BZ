@@ -11,7 +11,7 @@ public sealed class ConfigFinder : IGameFinder
 {
     public GameFinderResult FindGame(GameInfo gameInfo)
     {
-        string path = NitroxUser.PreferredGamePath;
+        string path = NitroxUser.GetPreferredGamePath(gameInfo);
 
         if (string.IsNullOrEmpty(path))
         {
@@ -20,7 +20,7 @@ public sealed class ConfigFinder : IGameFinder
 
         if (!GameInstallationHelper.HasValidGameFolder(path, gameInfo))
         {
-            return Error($"Game installation directory config '{path}' is invalid. Please enter the path to the '{gameInfo.Name}' installation");
+            return Error($"Game installation directory config '{path}' is invalid. Please enter the path to the '{gameInfo.FullName}' installation");
         }
 
         return Ok(path);

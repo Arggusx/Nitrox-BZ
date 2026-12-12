@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Below Zero already passes Utils.GetLocalPlayer() as the dealer to LiveMixin.TakeDamage
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -35,3 +36,4 @@ public sealed partial class Knife_OnToolUseAnim_Patch : NitroxPatch, IDynamicPat
                                             .InstructionEnumeration();
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if SUBNAUTICA // Below Zero vehicles do not track whether they are inside a precursor building
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -51,3 +52,5 @@ public sealed partial class PrecursorMoonPoolTrigger_Update_Patch : NitroxPatch,
         }
     }
 }
+
+#endif

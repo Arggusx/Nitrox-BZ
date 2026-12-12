@@ -25,18 +25,18 @@ public static class NitroxEntryPatch
     private const string NITROX_EXECUTE_INSTRUCTION = "System.Void NitroxPatcher.Main::Execute()";
 
     /// <summary>
-    /// Inject Nitrox entry point into Subnautica's Assembly-CSharp.dll
+    /// Inject Nitrox entry point into the game's Assembly-CSharp.dll (Subnautica and Below Zero share the same PlatformUtils.Awake entry)
     /// </summary>
-    public static async Task Apply(string subnauticaBasePath)
+    public static async Task Apply(string subnauticaBasePath, GameInfo game)
     {
         ArgumentException.ThrowIfNullOrEmpty(subnauticaBasePath, nameof(subnauticaBasePath));
 
-        string subnauticaManagedPath = Path.Combine(subnauticaBasePath, GameInfo.Subnautica.DataFolder, "Managed");
+        string subnauticaManagedPath = Path.Combine(subnauticaBasePath, game.DataFolder, "Managed");
         string assemblyCSharp = Path.Combine(subnauticaManagedPath, GAME_ASSEMBLY_NAME);
         string nitroxPatcherPath = Path.Combine(subnauticaManagedPath, NITROX_ASSEMBLY_NAME);
         string modifiedAssemblyCSharp = Path.Combine(subnauticaManagedPath, GAME_ASSEMBLY_MODIFIED_NAME);
 
-        Log.Debug("Checking Subnautica code exists");
+        Log.Debug($"Checking {game.FullName} code exists");
 
         if (File.Exists(modifiedAssemblyCSharp))
         {
@@ -61,11 +61,11 @@ public static class NitroxEntryPatch
         byte[] currentCodeFileSha256 = await Hashing.GetSha256(assemblyCSharp);
         if (cachedSha256ForFile.SequenceEqual(currentCodeFileSha256))
         {
-            Log.Info("Subnautica already has Nitrox entry patch");
+            Log.Info($"{game.FullName} already has Nitrox entry patch");
             return;
         }
 
-        Log.Debug($"Adding Nitrox entry point to Subnautica because code file hash mismatch [{Convert.ToHexStringLower(cachedSha256ForFile)}] != [{Convert.ToHexStringLower(currentCodeFileSha256)}]");
+        Log.Debug($"Adding Nitrox entry point to {game.FullName} because code file hash mismatch [{Convert.ToHexStringLower(cachedSha256ForFile)}] != [{Convert.ToHexStringLower(currentCodeFileSha256)}]");
 
         /*
          * private void Awake()
@@ -119,22 +119,22 @@ public static class NitroxEntryPatch
         }
 
         FileSystem.Instance.ReplaceFile(modifiedAssemblyCSharp, assemblyCSharp);
-        Log.Debug("Added Nitrox entry point to Subnautica");
+        Log.Debug($"Added Nitrox entry point to {game.FullName}");
 
         Log.Debug("Storing SHA256 of Nitrox-mutated code file in cache");
         Log.Debug($"Code file SHA256: {Convert.ToHexStringLower(await Hashing.GetAndStoreSha256ForFile(assemblyCSharp))}");
     }
 
     /// <summary>
-    /// Remote Nitrox entry point from Subnautica's Assembly-CSharp.dll
+    /// Remove Nitrox entry point from the game's Assembly-CSharp.dll
     /// </summary>
-    public static void Remove(string subnauticaBasePath)
+    public static void Remove(string subnauticaBasePath, GameInfo game)
     {
         ArgumentException.ThrowIfNullOrEmpty(subnauticaBasePath, nameof(subnauticaBasePath));
 
-        Log.Debug("Removing Nitrox entry point from Subnautica");
+        Log.Debug($"Removing Nitrox entry point from {game.FullName}");
 
-        string subnauticaManagedPath = Path.Combine(subnauticaBasePath, GameInfo.Subnautica.DataFolder, "Managed");
+        string subnauticaManagedPath = Path.Combine(subnauticaBasePath, game.DataFolder, "Managed");
         string assemblyCSharp = Path.Combine(subnauticaManagedPath, GAME_ASSEMBLY_NAME);
         string modifiedAssemblyCSharp = Path.Combine(subnauticaManagedPath, GAME_ASSEMBLY_MODIFIED_NAME);
 
@@ -160,7 +160,7 @@ public static class NitroxEntryPatch
         }
 
         FileSystem.Instance.ReplaceFile(modifiedAssemblyCSharp, assemblyCSharp);
-        Log.Debug("Removed Nitrox entry point from Subnautica");
+        Log.Debug($"Removed Nitrox entry point from {game.FullName}");
     }
 
     private static int FindNitroxExecuteInstructionIndex(IList<Instruction> methodInstructions)
@@ -198,9 +198,9 @@ public static class NitroxEntryPatch
         return lastException;
     }
 
-    public static bool IsPatchApplied(string subnauticaBasePath)
+    public static bool IsPatchApplied(string subnauticaBasePath, GameInfo game)
     {
-        string subnauticaManagedPath = Path.Combine(subnauticaBasePath, GameInfo.Subnautica.DataFolder, "Managed");
+        string subnauticaManagedPath = Path.Combine(subnauticaBasePath, game.DataFolder, "Managed");
         string gameInputPath = Path.Combine(subnauticaManagedPath, GAME_ASSEMBLY_NAME);
 
         using (ModuleDefMD module = ModuleDefMD.Load(gameInputPath))

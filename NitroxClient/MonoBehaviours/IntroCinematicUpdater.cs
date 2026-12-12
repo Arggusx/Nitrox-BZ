@@ -1,3 +1,4 @@
+#if SUBNAUTICA // the shared intro happens in Subnautica's escape pod, Below Zero has none
 using System.Collections;
 using NitroxClient.GameLogic;
 using Nitrox.Model.Core;
@@ -176,3 +177,5 @@ public class IntroCinematicUpdater : MonoBehaviour
         transform.position = introRemoteEndPosition;
     }
 }
+
+#endif

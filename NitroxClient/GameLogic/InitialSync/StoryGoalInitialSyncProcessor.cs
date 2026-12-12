@@ -22,6 +22,9 @@ public sealed class StoryGoalInitialSyncProcessor : InitialSyncProcessor
         AddStep(SetupTrackers);
         AddStep(SetupAuroraAndSunbeam);
         AddStep(SetScheduledGoals);
+#if BELOWZERO
+        AddStep(SetupBelowZeroIntroGoals);
+#endif
     }
 
     private static void SetupStoryGoalManager(InitialPlayerSync packet)
@@ -122,6 +125,7 @@ public sealed class StoryGoalInitialSyncProcessor : InitialSyncProcessor
     // Must happen after CompletedGoals
     private static void SetupAuroraAndSunbeam(InitialPlayerSync packet)
     {
+#if SUBNAUTICA // The Aurora explosion and the Sunbeam are part of Subnautica's story only
         TimeData timeData = packet.TimeData;
 
         AuroraWarnings auroraWarnings = Player.mainObject.GetComponentInChildren<AuroraWarnings>(true);
@@ -142,7 +146,45 @@ public sealed class StoryGoalInitialSyncProcessor : InitialSyncProcessor
             StoryGoalCustomEventHandler.main.countdownStartingTime = sunbeamCountdownGoal.TimeExecute - 2370;
             // See StoryGoalCustomEventHandler.endTime for calculation (endTime - 30 seconds)
         }
+#endif
     }
+
+#if BELOWZERO
+    /// <summary>
+    ///     The goals completed by Below Zero's intro (ExpansionIntroManager.Start, ExpansionIntroManagerV2.Play and OnCinematicEnded), in the same order.
+    ///     "SupplyDropForBase" is the one dropping the player's drop pod, which the server creates for everyone (see LifepodDropManager).
+    /// </summary>
+    private static readonly string[] belowZeroIntroGoals = ["GameStart", "Weather_IntroReboot", "SupplyDropForBase", "AfterCrash", "IntroComplete"];
+
+    /// <summary>
+    ///     The intro is skipped in multiplayer (see MainGameController_ShouldPlayIntro_Patch) but it is what starts the story, so the first player
+    ///     of a story world completes its goals once loaded and the server shares them with the other players.
+    /// </summary>
+    private static void SetupBelowZeroIntroGoals(InitialPlayerSync packet)
+    {
+        if (!packet.StoryGoalData.CompletedGoals.Contains("IntroComplete"))
+        {
+            Multiplayer.OnLoadingComplete += ExecuteBelowZeroIntroGoals;
+        }
+    }
+
+    private static void ExecuteBelowZeroIntroGoals()
+    {
+        Multiplayer.OnLoadingComplete -= ExecuteBelowZeroIntroGoals;
+        // Same condition as MainGameController.ShouldPlayIntro: game modes without the story (creative) have no intro. The drop pod exists in every mode (see JoiningManager)
+        if (!GameModeManager.GetOption<bool>(GameOption.Story))
+        {
+            return;
+        }
+
+        foreach (string goal in belowZeroIntroGoals)
+        {
+            // Completed goals are ignored by StoryGoal.Execute and by the server, so players joining at the same time do no harm
+            StoryGoal.Execute(goal, Story.GoalType.Story, true, false);
+        }
+        Log.Info("Started the Below Zero story (intro goals completed)");
+    }
+#endif
 
     // Must happen after CompletedGoals
     private static void SetScheduledGoals(InitialPlayerSync packet)

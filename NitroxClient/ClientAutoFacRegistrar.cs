@@ -106,7 +106,7 @@ namespace NitroxClient
             containerBuilder.RegisterType<SeamothModulesEvent>().InstancePerLifetimeScope();
             containerBuilder.RegisterType<Fires>().InstancePerLifetimeScope();
             containerBuilder.RegisterType<FireExtinguishers>().InstancePerLifetimeScope();
-            containerBuilder.Register(_ => FMODWhitelist.Load(GameInfo.Subnautica)).InstancePerLifetimeScope();
+            containerBuilder.Register(_ => FMODWhitelist.Load(GameInfo.CompiledTarget)).InstancePerLifetimeScope();
             containerBuilder.RegisterType<FMODSystem>().InstancePerLifetimeScope();
             containerBuilder.RegisterType<NitroxSettingsManager>().InstancePerLifetimeScope();
             containerBuilder.RegisterType<ThrottledPacketSender>().InstancePerLifetimeScope();
@@ -146,11 +146,13 @@ namespace NitroxClient
 
         private void RegisterColorSwapManagers(ContainerBuilder containerBuilder)
         {
+#if SUBNAUTICA // Color swap managers target Subnautica's male_geo player model meshes
             containerBuilder
                 .RegisterAssemblyTypes(currentAssembly)
                 .AssignableTo<IColorSwapManager>()
                 .As<IColorSwapManager>()
                 .SingleInstance();
+#endif
         }
 
         private void RegisterInitialSyncProcessors(ContainerBuilder containerBuilder)

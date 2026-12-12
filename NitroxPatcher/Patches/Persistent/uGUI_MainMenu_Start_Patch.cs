@@ -28,10 +28,12 @@ public sealed partial class uGUI_MainMenu_Start_Patch : NitroxPatch, IPersistent
 
     public static void Postfix()
     {
+#if SUBNAUTICA
         if (EndCreditsManager_OnLateUpdate_Patch.EndCreditsTriggered)
         {
             SpawnThankDialog();
         }
+#endif
 
 #if DEBUG
         if (applied)

@@ -220,6 +220,7 @@ internal sealed class LiteNetLibServerService : IHostedService, IPacketSender, I
             logger.ZLogWarning($"Disconnected peer id {peer.Id} did not have an associated session id!");
             return;
         }
+        logger.ZLogInformation($"Session #{context.SessionId} from {peer.Address:@Address}:{peer.Port:@Port} disconnected ({disconnectInfo.Reason})");
 
         if (!taskQueueService.TryQueue(sessionManager.RemoveSessionAsync(context.SessionId)))
         {
@@ -234,9 +235,20 @@ internal sealed class LiteNetLibServerService : IHostedService, IPacketSender, I
         try
         {
             reader.GetBytes(packetData, packetDataLength);
-            Packet? packet = Packet.Deserialize(packetData);
+            Packet? packet;
+            try
+            {
+                packet = Packet.Deserialize(packetData);
+            }
+            catch (Exception ex)
+            {
+                packet = null;
+                logger.ZLogDebug(ex, $"Packet deserialization failed");
+            }
             if (packet == null)
             {
+                // Otherwise silent: a player on another Nitrox version connects but never gets further
+                logger.ZLogWarning($"Unable to read a packet of {packetDataLength} bytes from {peer.Address:@Address}:{peer.Port:@Port}. Is the player using the same Nitrox version as the server?");
                 return;
             }
             PeerContext context;

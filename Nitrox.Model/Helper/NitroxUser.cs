@@ -15,7 +15,11 @@ public static class NitroxUser
 {
     public const string LAUNCHER_PATH_ENV_KEY = "NITROX_LAUNCHER_PATH";
     private const string PREFERRED_GAMEPATH_KEY = "PreferredGamePath";
-    private static string gamePath = "";
+
+    /// <summary>
+    ///     Known game installations, by <see cref="GameInfo.Name" />.
+    /// </summary>
+    private static readonly Dictionary<string, (string Path, IGamePlatform? Platform)> gameInstallations = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly IEnumerable<Func<string>> launcherPathDataSources = new List<Func<string>>
     {
@@ -79,18 +83,68 @@ public static class NitroxUser
         }
     }
 
+    /// <summary>
+    ///     Folder, relative to the launcher, holding the in-game Nitrox assemblies built for the given game.
+    ///     Keep in sync with Nitrox.Launcher.csproj and NitroxPatcher.Main.
+    /// </summary>
+    public static string GetGameLibraryRelativePath(GameInfo game) => game.Name == GameInfo.SubnauticaBelowZero.Name ? Path.Combine("lib", "BelowZero", "net472") : Path.Combine("lib", "net472");
+
     public static string AssetBundlePath => Path.Combine(LauncherPath ?? throw new Exception("Unable to find launcher path"), "Resources", "AssetBundles");
     public static string LanguageFilesPath => Path.Combine(LauncherPath ?? throw new Exception("Unable to find launcher path"), "Resources", "LanguageFiles");
 
-    public static string PreferredGamePath
+    /// <summary>
+    ///     Game that <see cref="GamePath" />, <see cref="GamePlatform" /> and <see cref="PreferredGamePath" /> refer to.
+    ///     Defaults to the game this Nitrox build targets. The launcher changes it when the user picks another game.
+    /// </summary>
+    public static GameInfo CurrentGame
     {
-        get => KeyValueStore.Instance.GetValue<string>(PREFERRED_GAMEPATH_KEY);
-        set => KeyValueStore.Instance.SetValue(PREFERRED_GAMEPATH_KEY, value);
+        get => field ??= GameInfo.CompiledTarget;
+        set => field = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    public static IGamePlatform? GamePlatform { get; private set; }
+    /// <summary>
+    ///     Preferred installation path of <see cref="CurrentGame" />.
+    /// </summary>
+    public static string PreferredGamePath
+    {
+        get => GetPreferredGamePath(CurrentGame);
+        set => SetPreferredGamePath(CurrentGame, value);
+    }
 
-    public static string GamePath => string.IsNullOrEmpty(gamePath) ? string.Empty : gamePath;
+    /// <summary>
+    ///     Platform (store) of the <see cref="CurrentGame" /> installation, if known.
+    /// </summary>
+    public static IGamePlatform? GamePlatform => GetGamePlatform(CurrentGame);
+
+    /// <summary>
+    ///     Installation path of <see cref="CurrentGame" />, or empty if unknown.
+    /// </summary>
+    public static string GamePath => GetGamePath(CurrentGame);
+
+    public static string GetPreferredGamePath(GameInfo game) => KeyValueStore.Instance.GetValue<string>(GetPreferredGamePathKey(game));
+
+    public static void SetPreferredGamePath(GameInfo game, string value) => KeyValueStore.Instance.SetValue(GetPreferredGamePathKey(game), value);
+
+    public static string GetGamePath(GameInfo game)
+    {
+        lock (gameInstallations)
+        {
+            return gameInstallations.TryGetValue(game.Name, out (string Path, IGamePlatform? Platform) install) && !string.IsNullOrEmpty(install.Path) ? install.Path : string.Empty;
+        }
+    }
+
+    public static IGamePlatform? GetGamePlatform(GameInfo game)
+    {
+        lock (gameInstallations)
+        {
+            return gameInstallations.TryGetValue(game.Name, out (string Path, IGamePlatform? Platform) install) ? install.Platform : null;
+        }
+    }
+
+    /// <summary>
+    ///     Subnautica keeps the original key so existing launcher configs stay valid.
+    /// </summary>
+    private static string GetPreferredGamePathKey(GameInfo game) => game.Name == GameInfo.Subnautica.Name ? PREFERRED_GAMEPATH_KEY : $"{PREFERRED_GAMEPATH_KEY}_{game.Name}";
 
     public static string ExecutableRootPath
     {
@@ -168,9 +222,18 @@ public static class NitroxUser
         }
     }
 
-    public static void SetGamePathAndPlatform(string path, IGamePlatform? platform)
+    /// <summary>
+    ///     Sets installation path and platform of <see cref="CurrentGame" />.
+    /// </summary>
+    public static void SetGamePathAndPlatform(string path, IGamePlatform? platform) => SetGamePathAndPlatform(CurrentGame, path, platform);
+
+    public static void SetGamePathAndPlatform(GameInfo game, string path, IGamePlatform? platform)
     {
-        gamePath = Path.GetFullPath(path);
-        GamePlatform = platform ?? GamePlatforms.GetPlatformByGameDir(path);
+        string fullPath = Path.GetFullPath(path);
+        IGamePlatform? resolvedPlatform = platform ?? GamePlatforms.GetPlatformByGameDir(fullPath);
+        lock (gameInstallations)
+        {
+            gameInstallations[game.Name] = (fullPath, resolvedPlatform);
+        }
     }
 }

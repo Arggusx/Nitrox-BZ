@@ -13,7 +13,7 @@ internal sealed class GameModeChangedProcessor(LocalPlayer localPlayer, PlayerMa
     {
         if (packet.AllPlayers || packet.SessionId == localPlayer.SessionId)
         {
-            GameModeUtils.SetGameMode((GameModeOption)(int)packet.GameMode, GameModeOption.None);
+            GameModeHelper.SetLocalGameMode(packet.GameMode);
         }
         if (packet.AllPlayers)
         {

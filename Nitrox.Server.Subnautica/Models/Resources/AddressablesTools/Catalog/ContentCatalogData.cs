@@ -125,4 +125,88 @@ public class ContentCatalogData
         ccd.Read(jsonObj);
         return ccd;
     }
+
+    /// <summary>
+    ///     Reads a catalog.json file which is either JSON (Subnautica) or the binary catalog of Below Zero, despite its file extension.
+    /// </summary>
+    public static ContentCatalogData FromFile(string catalogPath)
+    {
+        byte[] data = File.ReadAllBytes(catalogPath);
+        int firstChar = 0;
+        while (firstChar < data.Length && (char.IsWhiteSpace((char)data[firstChar]) || data[firstChar] == 0xEF || data[firstChar] == 0xBB || data[firstChar] == 0xBF))
+        {
+            firstChar++;
+        }
+        if (firstChar < data.Length && data[firstChar] == '{')
+        {
+            return FromJson(System.Text.Encoding.UTF8.GetString(data));
+        }
+        return FromBinary(data);
+    }
+
+    /// <summary>
+    ///     Below Zero's binary catalog, see ContentCatalogData.Deserialize(BinaryReader) in its Unity.Addressables.dll.
+    ///     The binary key, bucket, entry and extra data are converted to the JSON representation (see ContentCatalogData.ConvertFromBinaryToJson).
+    /// </summary>
+    public static ContentCatalogData FromBinary(byte[] data)
+    {
+        using BinaryReader reader = new(new MemoryStream(data));
+
+        static T[] ReadArray<T>(BinaryReader reader, Func<BinaryReader, T> readItem)
+        {
+            int count = reader.ReadInt32();
+            T[] items = new T[count];
+            for (int i = 0; i < count; i++)
+            {
+                items[i] = readItem(reader);
+            }
+            return items;
+        }
+
+        static SerializedTypeJson ReadSerializedType(BinaryReader reader) => new() { AssemblyName = reader.ReadString(), ClassName = reader.ReadString() };
+
+        static ObjectInitializationDataJson ReadObjectInitializationData(BinaryReader reader) => new() { Id = reader.ReadString(), ObjectType = ReadSerializedType(reader), Data = reader.ReadString() };
+
+        Json.ContentCatalogData catalog = new()
+        {
+            LocatorId = reader.ReadString(),
+            InstanceProviderData = ReadObjectInitializationData(reader),
+            SceneProviderData = ReadObjectInitializationData(reader),
+            ResourceProviderData = ReadArray(reader, ReadObjectInitializationData),
+            ProviderIds = ReadArray(reader, r => r.ReadString()),
+            InternalIds = ReadArray(reader, r => r.ReadString())
+        };
+        byte[] keyData = ReadArray(reader, r => r.ReadByte());
+
+        // Buckets are stored as (dataOffset, entries[]) and the JSON form is the same layout as raw bytes
+        using MemoryStream bucketData = new();
+        using (BinaryWriter bucketWriter = new(bucketData))
+        {
+            int bucketCount = reader.ReadInt32();
+            bucketWriter.Write(bucketCount);
+            for (int i = 0; i < bucketCount; i++)
+            {
+                bucketWriter.Write(reader.ReadInt32());
+                int[] entries = ReadArray(reader, r => r.ReadInt32());
+                bucketWriter.Write(entries.Length);
+                foreach (int entry in entries)
+                {
+                    bucketWriter.Write(entry);
+                }
+            }
+        }
+
+        byte[] entryData = ReadArray(reader, r => r.ReadByte());
+        byte[] extraData = ReadArray(reader, r => r.ReadByte());
+        catalog.ResourceTypes = ReadArray(reader, ReadSerializedType);
+
+        catalog.KeyDataString = Convert.ToBase64String(keyData);
+        catalog.BucketDataString = Convert.ToBase64String(bucketData.ToArray());
+        catalog.EntryDataString = Convert.ToBase64String(entryData);
+        catalog.ExtraDataString = Convert.ToBase64String(extraData);
+
+        ContentCatalogData ccd = new();
+        ccd.Read(catalog);
+        return ccd;
+    }
 }

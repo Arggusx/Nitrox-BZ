@@ -37,6 +37,13 @@
                     </TextBox>
                 </StackPanel>
                 <StackPanel Classes="form">
+                    <TextBlock Text="GAME" />
+                    <controls:RadioButtonGroup
+                        Classes="radioGroup"
+                        ItemsSource="{Binding Games}"
+                        SelectedItem="{Binding SelectedGame, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Classes="form">
                     <TextBlock Text="GAMEMODE" />
                     <controls:RadioButtonGroup
                         Classes="radioGroup"

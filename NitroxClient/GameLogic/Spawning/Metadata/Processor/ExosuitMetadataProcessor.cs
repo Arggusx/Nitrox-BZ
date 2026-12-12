@@ -17,11 +17,20 @@ public class ExosuitMetadataProcessor : VehicleMetadataProcessor<ExosuitMetadata
             Log.ErrorOnce($"[{nameof(ExosuitMetadataProcessor)}] Could not find {nameof(Exosuit)} on {gameObject}");
             return;
         }
+#if BELOWZERO
+        ICustomizeable subName = exosuit.colorNameControl;
+        if (!exosuit.colorNameControl)
+        {
+            Log.ErrorOnce($"[{nameof(ExosuitMetadataProcessor)}] Could not find {nameof(ColorNameControl)} on {gameObject}");
+            return;
+        }
+#else
         if (!gameObject.TryGetComponent(out SubName subName))
         {
             Log.ErrorOnce($"[{nameof(ExosuitMetadataProcessor)}] Could not find {nameof(SubName)} on {gameObject}");
             return;
         }
+#endif
 
         using (PacketSuppressor<EntityMetadataUpdate>.Suppress())
         {
